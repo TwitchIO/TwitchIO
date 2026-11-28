@@ -281,6 +281,10 @@ class Bot(Mixin[Any], Client):
         for command in component.__all_commands__.values():
             self.remove_command(command.name)
 
+        for command in list(self.unique_commands):
+            if command._injected is component:
+                self.remove_command(command.name)
+
         for listeners in component.__all_listeners__.values():
             for listener in listeners:
                 self.remove_listener(listener)
