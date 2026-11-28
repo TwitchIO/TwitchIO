@@ -98,7 +98,13 @@ def get_signature_parameters(
 
     cache: dict[str, Any] = {}
     eval_annotation = twitchio.utils.evaluate_annotation
-    required_params = twitchio.utils.is_inside_class(function) + 1 if skip_parameters is None else skip_parameters
+
+    if skip_parameters is not None:
+        required_params = skip_parameters
+    elif inspect.ismethod(function):
+        required_params = 1
+    else:
+        required_params = twitchio.utils.is_inside_class(function) + 1
 
     if len(signature.parameters) < required_params:
         raise TypeError(
@@ -219,6 +225,7 @@ class Command(Generic[Component_T, P]):
         self._cooldowns_first = kwargs.get("cooldowns_before_guards", False)
 
         self._injected: Component_T | None = None
+        self._is_bound: bool = False
         self._error: Callable[[Component_T, CommandErrorPayload], Coro] | Callable[[CommandErrorPayload], Coro] | None = None
         self._extras: dict[Any, Any] = kwargs.get("extras", {})
         self._bypass_global_guards: bool = kwargs.get("bypass_global_guards", False)
@@ -700,8 +707,9 @@ class Command(Generic[Component_T, P]):
         base_args: list[Any] = [context]
         args: list[Any] = [context, *args]
 
-        args.insert(0, self._injected) if self._injected else None
-        base_args.insert(0, self._injected) if self._injected else None
+        if self._is_bound is False:
+            args.insert(0, self._injected) if self._injected else None
+            base_args.insert(0, self._injected) if self._injected else None
 
         if self._guards_after_parsing:
             await self._run_guards(context)
@@ -1005,11 +1013,20 @@ class Mixin(Generic[Component_T]):
 
         See: :func:`~.commands.command`.
         """
+        from .components import Component
+
         if not isinstance(command, Command):  # type: ignore
             raise TypeError(f'Expected "{Command}" got "{type(command)}".')
 
         if command.name in self._commands:
             raise CommandExistsError(f'A command with the name "{command.name}" is already registered.')
+
+        unwrapped = unwrap_function(command.callback)
+        if command._injected is None and inspect.ismethod(unwrapped):
+            command._is_bound = True
+
+            if isinstance(unwrapped.__self__, Component):
+                command._injected = unwrapped.__self__  # type: ignore
 
         name: str = command.name
         self._commands[name] = command
