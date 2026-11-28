@@ -249,7 +249,11 @@ class Command(Generic[Component_T, P]):
         return self._name
 
     async def __call__(self, context: Context[BotT]) -> Any:
-        callback = self._callback(self._injected, context) if self._injected else self._callback(context)  # type: ignore
+        if self._injected and not self._is_bound:
+            callback = self._callback(self._injected, context)  # type: ignore
+        else:
+            callback = self._callback(context)  # type: ignore
+
         return await callback  # type: ignore will fix later
 
     def _get_signature(self) -> None:
@@ -707,9 +711,9 @@ class Command(Generic[Component_T, P]):
         base_args: list[Any] = [context]
         args: list[Any] = [context, *args]
 
-        if self._is_bound is False:
-            args.insert(0, self._injected) if self._injected else None
-            base_args.insert(0, self._injected) if self._injected else None
+        if self._is_bound is False and self._injected:
+            args.insert(0, self._injected)
+            base_args.insert(0, self._injected)
 
         if self._guards_after_parsing:
             await self._run_guards(context)
@@ -748,7 +752,7 @@ class Command(Generic[Component_T, P]):
         payload = CommandErrorPayload(context=context, exception=exception)
 
         if self._error is not None:
-            if self._injected:
+            if self._injected and not self._is_bound:
                 await self._error(self._injected, payload)  # type: ignore
             else:
                 await self._error(payload)  # type: ignore
@@ -1025,8 +1029,12 @@ class Mixin(Generic[Component_T]):
         if command._injected is None and inspect.ismethod(unwrapped):
             command._is_bound = True
 
-            if isinstance(unwrapped.__self__, Component):
-                command._injected = unwrapped.__self__  # type: ignore
+            obj = unwrapped.__self__
+            if isinstance(obj, Component):
+                command._injected = obj  # type: ignore
+
+                # Cleanup happens on Bot for now..
+                # obj.__all_commands__[command.name] = command
 
         name: str = command.name
         self._commands[name] = command
