@@ -26,7 +26,7 @@ __title__ = "TwitchIO"
 __author__ = "TwitchIO, PythonistaGuild"
 __license__ = "MIT"
 __copyright__ = "Copyright 2017-Present (c) TwitchIO, PythonistaGuild"
-__version__ = "3.3.4"
+__version__ = "3.4.0a"
 
 from . import (  # noqa: F401
     authentication as authentication,
