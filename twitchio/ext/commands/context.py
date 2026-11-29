@@ -515,7 +515,7 @@ class Context(Generic[BotT]):
 
                 if self._command._after_hook:
                     base_args: list[Any] = [self]
-                    base_args.insert(0, self._component) if self._component else None
+                    base_args.insert(0, self._component) if self._component and not self._command._is_bound else None
 
                     await self._command._after_hook(*base_args)
             except Exception as e:
