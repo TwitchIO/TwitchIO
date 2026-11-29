@@ -35,10 +35,12 @@ import os
 import pathlib
 import struct
 import sys
+import time
 import typing
-from collections.abc import Callable, Iterable
+from collections import OrderedDict
+from collections.abc import Callable, Hashable, Iterable, Iterator, MutableMapping
 from functools import wraps
-from typing import TYPE_CHECKING, Any, ForwardRef, Generic, Literal, Self, TypeVar, Union, cast
+from typing import TYPE_CHECKING, Any, ForwardRef, Generic, Literal, Self, TypeVar, Union, cast, overload
 from urllib.parse import quote
 
 
@@ -64,6 +66,7 @@ __all__ = (
     "MISSING",
     "ColorFormatter",
     "ColourFormatter",
+    "TTLCache",
     "_from_json",
     "_is_submodule",
     "clamp",
@@ -75,6 +78,9 @@ __all__ = (
 )
 
 T_co = TypeVar("T_co", covariant=True)
+KT = TypeVar("KT", bound=Hashable)
+VT = TypeVar("VT")
+DT = TypeVar("DT")
 
 
 class classproperty(Generic[T_co]):
@@ -1075,3 +1081,128 @@ def unwrap_function(function: Callable[..., Any], /) -> Callable[..., Any]:
             function = function.func
         else:
             return function
+
+
+class TTLCache(MutableMapping[KT, VT]):
+    """FIFO TTL Cache.
+
+    .. note::
+
+        This is NOT an LRU or LFU. Items are evicted based on order.
+    """
+
+    __slots__ = ("_data", "_maxsize", "_ttl")
+
+    def __init__(self, *, maxsize: int = 100_000, ttl: int) -> None:
+        self._maxsize = maxsize
+        self._ttl = ttl * 10**9
+        self._data: OrderedDict[KT, tuple[int, VT]] = OrderedDict()
+
+    def _purge(self, now: int | None = None) -> None:
+        now = now if now is not None else time.monotonic_ns()
+
+        while self._data:
+            expires, _ = next(iter(self._data.values()))
+
+            if expires > now:
+                break
+
+            self._data.popitem(last=False)
+
+    def __len__(self) -> int:
+        self._purge()
+        return len(self._data)
+
+    def __contains__(self, key: Any) -> bool:
+        pairs = self._data.get(key)
+
+        if pairs is None:
+            return False
+
+        if pairs[0] <= time.monotonic_ns():
+            del self._data[key]
+            return False
+
+        return True
+
+    def __iter__(self) -> Iterator[KT]:
+        self._purge()
+        return iter(tuple(self._data))
+
+    def __getitem__(self, key: KT) -> VT:
+        expires, value = self._data[key]
+
+        if expires <= time.monotonic_ns():
+            del self._data[key]
+            raise KeyError(key)
+
+        return value
+
+    def __setitem__(self, key: KT, value: VT) -> None:
+        if key in self._data:
+            self._data.move_to_end(key)
+
+        elif len(self._data) >= self._maxsize:
+            self._purge()
+
+            if len(self._data) >= self._maxsize:
+                self._data.popitem(last=False)
+
+        self._data[key] = (time.monotonic_ns() + self._ttl, value)
+
+    def __delitem__(self, key: KT) -> None:
+        expires, _ = self._data[key]
+
+        if expires <= time.monotonic_ns():
+            del self._data[key]
+            raise KeyError(key)
+
+        del self._data[key]
+
+    @overload
+    def get(self, key: KT, /) -> VT | None: ...
+
+    @overload
+    def get(self, key: KT, default: VT, /) -> VT: ...
+
+    @overload
+    def get(self, key: KT, default: DT, /) -> VT | DT: ...
+
+    def get(self, key: KT, default: object = None, /) -> VT | object:
+        try:
+            value = self.__getitem__(key)
+        except KeyError:
+            return default
+
+        return value
+
+    @overload
+    def pop(self, key: KT, /) -> VT: ...
+
+    @overload
+    def pop(self, key: KT, default: VT, /) -> VT: ...
+
+    @overload
+    def pop(self, key: KT, default: DT, /) -> VT | DT: ...
+
+    def pop(self, key: KT, default: object = MISSING, /) -> object:
+        now = time.monotonic_ns()
+
+        try:
+            expires, value = self._data.pop(key)
+        except KeyError:
+            if default is MISSING:
+                raise KeyError(key) from None
+
+            return default
+
+        if expires <= now:
+            if default is MISSING:
+                raise KeyError(key)
+
+            return default
+
+        return value
+
+    def clear(self) -> None:
+        self._data.clear()
