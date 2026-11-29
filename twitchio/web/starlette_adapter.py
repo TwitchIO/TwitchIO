@@ -29,7 +29,7 @@ import datetime
 import logging
 from collections import deque
 from contextlib import asynccontextmanager
-from typing import TYPE_CHECKING, Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Literal, TypeVar, cast
 from urllib.parse import unquote_plus
 
 import uvicorn
@@ -37,11 +37,11 @@ from starlette.applications import Starlette
 from starlette.responses import RedirectResponse, Response
 from starlette.routing import Route
 
-from ..authentication import Scopes
+from ..authentication import PKCEData, Scopes
 from ..eventsub.subscriptions import _SUB_MAPPING
 from ..exceptions import HTTPException
 from ..models.eventsub_ import SubscriptionRevoked, create_event_instance
-from ..utils import _from_json, parse_timestamp  # type: ignore
+from ..utils import TTLCache, _from_json, parse_timestamp  # type: ignore
 from .utils import MESSAGE_TYPES, BaseAdapter, FetchTokenPayload, verify_message
 
 
@@ -216,6 +216,7 @@ class StarletteAdapter(BaseAdapter[BT], Starlette):
         self._oauth_path: str = f"/{opath}"
 
         self._runner_task: asyncio.Task[None] | None = None
+        self._pkces: TTLCache[str, PKCEData | None] = TTLCache(maxsize=100_000, ttl=600)
         self._responded: deque[str] = deque(maxlen=5000)
 
         super().__init__(
@@ -398,12 +399,24 @@ class StarletteAdapter(BaseAdapter[BT], Starlette):
         if "code" not in request.query_params:
             return FetchTokenPayload(400, response=Response(status_code=400, content="No 'code' parameter provided."))
 
+        state = request.query_params.get("state")
+        if not state:
+            return FetchTokenPayload(400, response=Response(status_code=400, content="No 'state' parameter provided."))
+
+        pkce_data: PKCEData | Literal[False] | None = self._pkces.pop(state, False)
+        if pkce_data is False:
+            return FetchTokenPayload(
+                401,
+                response=Response(status_code=401, content="Provided 'state' has expired or is invalid."),
+            )
+
         redirect = self._find_redirect(request)
 
         try:
             resp: UserTokenPayload = await self.client._http.user_access_token(
                 request.query_params["code"],
                 redirect_uri=redirect,
+                verifier=pkce_data.verifier if pkce_data is not None else None,
             )
         except HTTPException as e:
             logger.error("Exception raised while fetching Token in <%s>: %s", self.__class__.__qualname__, e)
@@ -485,6 +498,7 @@ class StarletteAdapter(BaseAdapter[BT], Starlette):
         scopes: str | None = request.query_params.get("scopes", None)
         force_verify: bool = request.query_params.get("force_verify", "false").lower() == "true"
         redirect = self._find_redirect(request)
+        pkce: bool = request.query_params.get("pkce", "false").lower() == "true"
 
         if not scopes:
             scopes = str(self.client._http.scopes) if self.client._http.scopes else None
@@ -503,11 +517,14 @@ class StarletteAdapter(BaseAdapter[BT], Starlette):
                 scopes=scopes_,
                 redirect_uri=redirect,
                 force_verify=force_verify,
+                pkce=pkce,
             )
         except Exception as e:
             logger.error("Exception raised while fetching Authorization URL in <%s>: %s", self.__class__.__qualname__, e)
             return Response(status_code=500)
 
+        # State is stored for 10min even when PKCE is not present...
+        self._pkces[payload.state] = payload.pkce
         return RedirectResponse(url=payload["url"], status_code=307)
 
     def get_authorization_url(self, *, scopes: Scopes, force_verify: bool = False) -> str:

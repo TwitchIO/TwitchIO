@@ -28,7 +28,7 @@ import asyncio
 import datetime
 import logging
 from collections import deque
-from typing import TYPE_CHECKING, Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Literal, TypeVar, cast
 from urllib.parse import unquote_plus
 
 from aiohttp import web
@@ -39,12 +39,14 @@ from ..authentication import Scopes
 from ..eventsub.subscriptions import _SUB_MAPPING
 from ..exceptions import HTTPException
 from ..models.eventsub_ import SubscriptionRevoked, create_event_instance
-from ..utils import _from_json, parse_timestamp  # type: ignore
+from ..utils import TTLCache, _from_json, parse_timestamp  # type: ignore
 from .utils import MESSAGE_TYPES, BaseAdapter, FetchTokenPayload, verify_message
 
 
 if TYPE_CHECKING:
     from ssl import SSLContext
+
+    from twitchio.authentication.payloads import PKCEData
 
     from ..authentication import AuthorizationURLPayload, UserTokenPayload, ValidateTokenPayload
     from ..client import Client
@@ -56,6 +58,9 @@ __all__ = ("AiohttpAdapter",)
 
 BT = TypeVar("BT", bound="Client")
 logger: logging.Logger = logging.getLogger(__name__)
+
+STATE_TTL: int = 600
+STATE_MAX_SIZE: int = 600
 
 
 class AiohttpAdapter(BaseAdapter[BT], web.Application):
@@ -201,6 +206,7 @@ class AiohttpAdapter(BaseAdapter[BT], web.Application):
         self.router.add_route("POST", self._eventsub_path, self.eventsub_callback)
 
         self._responded: deque[str] = deque(maxlen=5000)
+        self._pkces: TTLCache[str, PKCEData | None] = TTLCache(maxsize=100_000, ttl=600)
         self._running: bool = False
 
     def __init_subclass__(cls: type[AiohttpAdapter[BT]]) -> None:
@@ -339,12 +345,25 @@ class AiohttpAdapter(BaseAdapter[BT], web.Application):
         if "code" not in request.query:
             return FetchTokenPayload(400, response=web.Response(status=400, text="No 'code' parameter provided."))
 
+        state = request.query.get("state")
+        if not state:
+            return FetchTokenPayload(400, response=web.Response(status=400, text="No 'state' parameter provided."))
+
+        pkce_data: PKCEData | Literal[False] | None = self._pkces.pop(state, False)
+        if pkce_data is False:
+            return FetchTokenPayload(
+                401,
+                response=web.Response(status=401, text="Provided 'state' has expired or is invalid."),
+            )
+
         redirect = self._find_redirect(request)
 
         try:
             resp: UserTokenPayload = await self.client._http.user_access_token(
                 request.query["code"],
                 redirect_uri=redirect,
+                state=state,
+                verifier=pkce_data.verifier if pkce_data is not None else None,
             )
         except HTTPException as e:
             logger.error("Exception raised while fetching Token in <%s>: %s", self.__class__.__qualname__, e)
@@ -421,6 +440,7 @@ class AiohttpAdapter(BaseAdapter[BT], web.Application):
 
         scopes: str | None = request.query.get("scopes", request.query.get("scope", None))
         force_verify: bool = request.query.get("force_verify", "false").lower() == "true"
+        pkce: bool = request.query.get("pkce", "false").lower() == "true"
 
         if not scopes:
             scopes = str(self.client._http.scopes) if self.client._http.scopes else None
@@ -439,12 +459,15 @@ class AiohttpAdapter(BaseAdapter[BT], web.Application):
                 scopes=scopes_,
                 redirect_uri=redirect,
                 force_verify=force_verify,
+                pkce=pkce,
             )
         except Exception as e:
             logger.error("Exception raised while fetching Authorization URL in <%s>: %s", self.__class__.__qualname__, e)
             return web.Response(status=500)
 
-        raise web.HTTPPermanentRedirect(payload["url"])
+        # State is stored for 10min even when PKCE is not present...
+        self._pkces[payload.state] = payload.pkce
+        raise web.HTTPTemporaryRedirect(payload["url"])
 
     def get_authorization_url(self, *, scopes: Scopes, force_verify: bool = False) -> str:
         """Method used to create a OAuth URL with the given options and scopes for users to authenticate the application with.

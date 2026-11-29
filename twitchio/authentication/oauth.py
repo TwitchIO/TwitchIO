@@ -25,6 +25,8 @@ SOFTWARE.
 from __future__ import annotations
 
 import asyncio
+import base64
+import hashlib
 import secrets
 import urllib.parse
 from typing import TYPE_CHECKING, ClassVar
@@ -114,7 +116,15 @@ class OAuth(HTTPClient):
 
         return RefreshTokenPayload(data)
 
-    async def user_access_token(self, code: str, /, *, redirect_uri: str | None = None) -> UserTokenPayload:
+    async def user_access_token(
+        self,
+        code: str,
+        /,
+        *,
+        redirect_uri: str | None = None,
+        state: str = MISSING,
+        verifier: str | None = None,
+    ) -> UserTokenPayload:
         redirect = redirect_uri or self.redirect_uri
         if not redirect:
             raise ValueError('"redirect_uri" is a required parameter or attribute which is missing.')
@@ -125,9 +135,13 @@ class OAuth(HTTPClient):
                 "grant_type": "authorization_code",
                 "redirect_uri": redirect,
                 # "scope": " ".join(SCOPES), #TODO
-                # "state": #TODO
             }
         )
+
+        if state is not MISSING:
+            params["state"] = state
+        if verifier is not None:
+            params["code_verifier"] = verifier
 
         route: Route = Route("POST", "/oauth2/token", use_id=True, headers=self.CONTENT_TYPE_HEADER, params=params)
         data: UserTokenResponse = await self.request_json(route)
@@ -213,6 +227,22 @@ class OAuth(HTTPClient):
 
             return resp
 
+    def _create_code_verifier(self, size: int = 32, /) -> str:
+        if not (32 <= size <= 96):
+            raise ValueError("'size' must be between 32 and 96 (bytes).")
+
+        return secrets.token_urlsafe(size)
+
+    def create_code_challenge(self, *, verifier_size: int = 32, state: str = MISSING) -> PKCEData:
+        verifier = self._create_code_verifier(verifier_size)
+        hashed = hashlib.sha256(verifier.encode("ASCII"))
+
+        encoded = base64.urlsafe_b64encode(hashed.digest())
+        unpadded = encoded.rstrip(b"=").decode("ASCII")
+        state = state if state is not MISSING else self._create_code_verifier()
+
+        return PKCEData(verifier=verifier, code_challenge=unpadded, state=state)
+
     def get_authorization_url(
         self,
         *,
@@ -220,8 +250,12 @@ class OAuth(HTTPClient):
         state: str | None = None,
         redirect_uri: str | None = None,
         force_verify: bool = False,
+        pkce: bool = False,
+        verifier_size: int = 32,
     ) -> AuthorizationURLPayload:
         redirect = redirect_uri or self.redirect_uri
+        pkce_data = None
+
         if not redirect:
             raise ValueError('"redirect_uri" is a required parameter or attribute which is missing.')
 
@@ -241,6 +275,10 @@ class OAuth(HTTPClient):
             "state": state,
         }
 
+        if pkce:
+            pkce_data = self.create_code_challenge(verifier_size=verifier_size, state=state)
+            params.update({"code_challenge_method": "S256", "code_challenge": pkce_data.code_challenge})
+
         route: Route = Route("GET", "/oauth2/authorize", use_id=True, params=params)
         data: AuthorizationURLResponse = {
             "url": route.url,
@@ -250,9 +288,11 @@ class OAuth(HTTPClient):
             "scopes": scopes.selected,
             "force_verify": force_verify,
             "state": state,
+            "code_challenge": pkce_data.code_challenge if pkce_data else None,
+            "code_challenge_method": "S256" if pkce_data else None,
         }
 
-        payload: AuthorizationURLPayload = AuthorizationURLPayload(data)
+        payload: AuthorizationURLPayload = AuthorizationURLPayload(data, pkce_data=pkce_data)
         return payload
 
     def _create_params(self, extra_params: dict[str, str], *, device_code: bool = False) -> dict[str, str]:

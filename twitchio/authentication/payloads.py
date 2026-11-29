@@ -24,6 +24,7 @@ SOFTWARE.
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Iterator, Mapping
 from typing import TYPE_CHECKING, Any
 
@@ -35,10 +36,18 @@ if TYPE_CHECKING:
 __all__ = (
     "AuthorizationURLPayload",
     "ClientCredentialsPayload",
+    "PKCEData",
     "RefreshTokenPayload",
     "UserTokenPayload",
     "ValidateTokenPayload",
 )
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class PKCEData:
+    verifier: str
+    code_challenge: str
+    state: str
 
 
 class BasePayload(Mapping[str, Any]):
@@ -149,9 +158,9 @@ class ClientCredentialsPayload(BasePayload):
 
 
 class AuthorizationURLPayload(BasePayload):
-    __slots__ = ("client_id", "force_verify", "redirect_uri", "response_type", "scopes", "state", "url")
+    __slots__ = ("client_id", "force_verify", "pkce", "redirect_uri", "response_type", "scopes", "state", "url")
 
-    def __init__(self, raw: AuthorizationURLResponse, /) -> None:
+    def __init__(self, raw: AuthorizationURLResponse, /, *, pkce_data: PKCEData | None = None) -> None:
         super().__init__(raw)
 
         self.url: str = raw["url"]
@@ -161,6 +170,7 @@ class AuthorizationURLPayload(BasePayload):
         self.scopes: list[str] = raw["scopes"]
         self.force_verify: bool = raw["force_verify"]
         self.state: str = raw["state"]
+        self.pkce: PKCEData | None = pkce_data
 
     def __str__(self) -> str:
         return self.url

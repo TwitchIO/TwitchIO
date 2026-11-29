@@ -38,7 +38,6 @@ __all__ = (
     "ChannelChatBadgesResponseData",
     "ChannelChatBadgesResponseVersions",
     "ChannelEditorsResponse",
-    "ChannelEditorsResponse",
     "ChannelEditorsResponseData",
     "ChannelEmotesResponse",
     "ChannelFollowersResponseData",
@@ -162,6 +161,8 @@ class AuthorizationURLResponse(TypedDict):
     scopes: list[str]
     force_verify: bool
     state: str
+    code_challenge: str | None
+    code_challenge_method: Literal["S256"] | None
 
 
 class DeviceCodeFlowResponse(TypedDict):
