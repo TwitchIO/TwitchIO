@@ -154,15 +154,15 @@ class _ClientCT(TypedDict):
 
 
 class _BroadcasterModeratorCT(_BroadcasterCT, _ModeratorCT):
-    __doc__ = f"""{_BroadcasterCT.__doc__.strip()}{_ModeratorCT.__doc__}"""  # type: ignore
+    __doc__ = f"""{_BroadcasterCT.__doc__.strip()}\n\n{_ModeratorCT.__doc__}"""  # type: ignore
 
 
 class _BroadcasterUserCT(_BroadcasterCT, _UserCT):
-    __doc__ = f"""{_BroadcasterCT.__doc__.strip()}{_UserCT.__doc__}"""  # type: ignore
+    __doc__ = f"""{_BroadcasterCT.__doc__.strip()}\n\n{_UserCT.__doc__}"""  # type: ignore
 
 
 class _BroadcasterRewardCT(_BroadcasterCT, _RewardCT):
-    __doc__ = f"""{_BroadcasterCT.__doc__.strip()}{_RewardCT.__doc__}"""  # type: ignore
+    __doc__ = f"""{_BroadcasterCT.__doc__.strip()}\n\n{_RewardCT.__doc__}"""  # type: ignore
 
 
 # -----------------------------------------------------------

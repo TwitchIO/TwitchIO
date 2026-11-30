@@ -60,7 +60,13 @@ class TwitchIOException(Exception): ...
 # HTTP
 class HTTPException(TwitchIOException):
     def __init__(
-        self, msg: str | None = None, /, *, route: Route, status: int | None = None, extras: Mapping[Any, Any] | None = None
+        self,
+        msg: str | None = None,
+        /,
+        *,
+        route: Route,
+        status: int | None = None,
+        extras: Mapping[Any, Any] | None = None,
     ) -> None:
         self.route = route
         self.status = status
