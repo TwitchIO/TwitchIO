@@ -24,8 +24,13 @@ SOFTWARE.
 from __future__ import annotations
 
 import asyncio
+import base64
+import dataclasses
+import hashlib
 import logging
+import secrets
 import sys
+import time
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Self, TypeVar, Unpack, overload
 
@@ -50,8 +55,18 @@ if TYPE_CHECKING:
     from ..tokens import TokenManagerProtocol
 
 
+UTF_8_ENC = "UTF-8"
+ASCII_ENC = "ASCII"
 LOGGER: logging.Logger = logging.getLogger(__name__)
 ModelT = TypeVar("ModelT", bound=BaseModel)
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class PKCEData:
+    code_verifier: str
+    code_challenge: str
+    state: str
+    expires: int  # nanoseconds
 
 
 class HTTPClient:
@@ -128,7 +143,7 @@ class HTTPClient:
 
     @staticmethod
     async def json_or_text(resp: aiohttp.ClientResponse, /) -> dict[str, Any] | str:
-        text = await resp.text(encoding="UTF-8")
+        text = await resp.text(encoding=UTF_8_ENC)
 
         try:
             if "application/json" in resp.headers["content-type"]:
@@ -187,10 +202,6 @@ class HTTPClient:
     async def request_json(self, route: Route) -> Any:
         route.headers.update({"Accept": "application/json"})
         return await self.request(route)
-
-        # NOTE: Needed?
-        # if isinstance(data, str):
-        #     raise # TODO: ...
 
     async def request_paginated(self, route: Route) -> AsyncIterator[Any]:
         max_pages = route.max_pages or float("inf")
@@ -285,6 +296,24 @@ class HTTPClient:
 
     def _get_auth_url(self) -> ...: ...
 
+    def _pkce_code_verifier(self, size: int = 32, /) -> str:
+        if not (32 <= size <= 96):
+            raise ValueError("'size' must be between 32 and 96 (bytes).")
+
+        return secrets.token_urlsafe(size)
+
+    def _pkce_code_challenge(self, *, state: str = MISSING) -> PKCEData:
+        verifier = self._pkce_code_verifier()
+        state = state if state is not MISSING else self._pkce_code_verifier()
+
+        hashed = hashlib.sha256(verifier.encode(ASCII_ENC))
+        encoded = base64.urlsafe_b64encode(hashed.digest())
+
+        challenge = encoded.rstrip(b"=").decode(ASCII_ENC)
+        expires = time.monotonic_ns() + (600 * 10**9)
+
+        return PKCEData(code_challenge=challenge, code_verifier=verifier, state=state, expires=expires)
+
     # -- Ads --
     async def start_commercial(self) -> ...: ...
     async def get_ad_schedule(self) -> ...: ...
@@ -378,10 +407,9 @@ class HTTPClient:
         route = Route("DELETE", "eventsub/conduits", params=kwargs)
         return await self.request(route)
 
-    async def get_conduit_shards(self, **kwargs: Unpack[GetConduitsShardsRequestT]) -> AsyncIterator[ShardData]:
+    def get_conduit_shards(self, **kwargs: Unpack[GetConduitsShardsRequestT]) -> AsyncIterator[ShardData]:
         route = Route("GET", "eventsub/conduits/shards", params=kwargs)
-        async for resp in self.request_paginated(route):
-            yield resp
+        return self.request_paginated(route)
 
     async def _update_conduit_shards(self, **kwargs: Unpack[UpdateConduitsShardsRequestT]) -> UpdateConduitsShardsResponseT:
         params = {"conduit_id": kwargs.pop("conduit_id")}
@@ -422,13 +450,11 @@ class HTTPClient:
 
     async def delete_eventsub_subscription(self) -> ...: ...
 
-    async def _get_eventsub_subscriptions(
-        self,
-        **kwargs: Unpack[GetEventsubSubscriptionsRequestT],
+    def _get_eventsub_subscriptions(
+        self, **kwargs: Unpack[GetEventsubSubscriptionsRequestT]
     ) -> AsyncIterator[SubscriptionResponseT]:
         route = Route("GET", "eventsub/subscriptions", params=kwargs)
-        async for resp in self.request_paginated(route):
-            yield resp
+        return self.request_paginated(route)
 
     # -- Games --
     async def get_top_games(self) -> ...: ...
