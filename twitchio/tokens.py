@@ -39,6 +39,7 @@ class TokenDictT(TypedDict):
 
 class TokenManagerProtocol(Protocol):
     tokens: MutableMapping[str, TokenDictT]
+    validate_on_start: bool
 
     async def save(self) -> None: ...
 
@@ -52,9 +53,10 @@ class TokenManagerProtocol(Protocol):
 
 
 class BaseTokenManager(TokenManagerProtocol):
-    def __init__(self) -> None:
+    def __init__(self, *, validate_on_start: bool = True) -> None:
         self._lock: asyncio.Lock = asyncio.Lock()
         self.tokens: MutableMapping[str, TokenDictT] = {}
+        self.validate_on_start = validate_on_start
 
     async def save(self, *, override: bool = True) -> None:
         tokens = copy.deepcopy(self.tokens)
