@@ -38,13 +38,13 @@ from picows import (
     WSListener,
     WSMsgType,
     WSTransport,
-    ws_connect,  # type: ignore
+    ws_connect,
 )
 
 from .backoff import Backoff
 from .enums import TwitchWSCloseCode
 from .exceptions import WebsocketConnectionError, WebsocketException
-from .utils import JSON_LOADS, MISSING
+from .utils import JSON_LOADS, MISSING, INCOMPLETE
 
 
 if TYPE_CHECKING:
@@ -137,7 +137,7 @@ class WebsocketManager:
     def get_socket(self, session_id: str, /) -> Websocket | None:
         return self._sockets.get(session_id)
 
-    async def _conduit_loss_handler(self) -> ...:
+    async def _conduit_loss_handler(self) -> INCOMPLETE:
         wait = min(MIN_KEEP_ALIVE // 5, 5)
 
         while True:
@@ -167,7 +167,7 @@ class WebsocketManager:
             self._tasks.add(task)
             task.add_done_callback(self._tasks.discard)
 
-    async def _reassociate_shards(self, batched: Mapping[str, list[Websocket]]) -> ...:
+    async def _reassociate_shards(self, batched: Mapping[str, list[Websocket]]) -> INCOMPLETE:
         http = self._client.http
 
         for conduit_id, sockets in batched.items():
@@ -287,14 +287,14 @@ class WebsocketManager:
 
         return ws
 
-    async def batch_open(self) -> ...: ...
+    async def batch_open(self) -> INCOMPLETE: ...
 
-    async def close_socket(self, socket: Websocket) -> ...:
+    async def close_socket(self, socket: Websocket) -> INCOMPLETE:
         """Close a specific websocket and remove it from the manager."""
         await socket.close()
         self._sockets.pop(str(socket.session_id), None)
 
-    async def batch_close(self) -> ...: ...
+    async def batch_close(self) -> INCOMPLETE: ...
 
     async def shutdown(self) -> None:
         """Shutdown the Manager and any connected Websocket.
@@ -562,7 +562,7 @@ class Websocket:
             self._opening = False
             self._opened.set()
 
-        if self._closing:
+        if self._closing:  # type: ignore
             LOGGER.debug("%r was closed while connecting. Discarding websocket.", self)
             return
 

@@ -52,8 +52,8 @@ class OAuthAuthFlowRequestT(TypedDict):
     code: str
     grant_type: Literal["authorization_code"]
     redirect_uri: str
-    code_verifier: NotRequired[str] | None
-    state: NotRequired[str] | None  # None works because Route param builder removes none values...
+    code_verifier: NotRequired[str | None]
+    state: NotRequired[str | None]  # None works because Route param builder removes none values...
 
 
 # ---- Conduits ----

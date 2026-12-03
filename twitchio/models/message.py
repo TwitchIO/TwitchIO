@@ -23,6 +23,7 @@ SOFTWARE.
 
 from ..enums import SubscriptionType
 from .base import IdentifiableBaseModel, model_transform
+from ..utils import INCOMPLETE
 
 
 __all__ = ("Message", "PartialMessage")
@@ -41,6 +42,6 @@ class Message(PartialMessage):
     __id_kind__ = "Message"
     __slots__ = ("_data", "id")
 
-    def __init__(self, data: ...) -> None:
+    def __init__(self, data: INCOMPLETE) -> None:
         super().__init__()
         self._data = data

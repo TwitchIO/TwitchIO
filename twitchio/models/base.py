@@ -55,8 +55,11 @@ def _hash_id(self: IdentifiableBaseModel) -> int:
 class Identifiable(Protocol):
     __id_kind__: ClassVar[str]
     id: str
-    __hash__: Callable[[Self], int]
-    __eq__: Callable[[Self, Any], bool]
+
+    if TYPE_CHECKING:
+
+        def __hash__(self) -> int: ...
+        def __eq__(self, other: object, /) -> bool: ...
 
 
 class BaseModel:
@@ -118,12 +121,11 @@ def model_transform(*, frozen: bool = True) -> Callable[[type[T]], type[T]]:
                 ns["__id_kind__"] = cls.__name__
 
         bases = (cls, FrozenBaseModel) if frozen else (cls,)
-        return types.new_class(cls.__name__, bases, exec_body=lambda body: body.update(ns))
+        return types.new_class(cls.__name__, bases, exec_body=lambda body: body.update(ns))  # type: ignore
 
     return wrapper
 
 
-# TODO: ...
 def create_event(**data: Unpack[NotificationMessage]) -> BaseModel:
     sub_type = SubscriptionType(data["metadata"]["subscription_type"])
     cls = BaseModel.__event_registry__.get(sub_type)

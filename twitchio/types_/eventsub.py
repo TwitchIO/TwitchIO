@@ -204,7 +204,7 @@ class SubscriptionCreateTransport(TypedDict):
     conduit_id: NotRequired[str]
 
 
-class _SubscriptionData(TypedDict):  # type: ignore
+class _SubscriptionData(TypedDict):
     type: SubscriptionType
     version: str
     condition: AnyCondition
@@ -1648,3 +1648,86 @@ type AnyEvent = (
     | UserUpdateEvent
     | UserWhisperEvent
 )
+
+
+class ScopesT(TypedDict, total=False):
+    analytics_read_extensions: bool
+    analytics_read_games: bool
+    bits_read: bool
+    channel_bot: bool
+    channel_edit_commercial: bool
+    channel_manage_ads: bool
+    channel_manage_broadcast: bool
+    channel_manage_clips: bool
+    channel_manage_extensions: bool
+    channel_manage_guest_star: bool
+    channel_manage_moderators: bool
+    channel_manage_polls: bool
+    channel_manage_predictions: bool
+    channel_manage_raids: bool
+    channel_manage_redemptions: bool
+    channel_manage_schedule: bool
+    channel_manage_videos: bool
+    channel_manage_vips: bool
+    channel_moderate: bool
+    channel_read_ads: bool
+    channel_read_charity: bool
+    channel_read_editors: bool
+    channel_read_goals: bool
+    channel_read_guest_star: bool
+    channel_read_hype_train: bool
+    channel_read_polls: bool
+    channel_read_predictions: bool
+    channel_read_redemptions: bool
+    channel_read_stream_key: bool
+    channel_read_subscriptions: bool
+    channel_read_vips: bool
+    clips_edit: bool
+    editor_manage_clips: bool
+    moderation_read: bool
+    moderator_manage_announcements: bool
+    moderator_manage_automod: bool
+    moderator_manage_automod_settings: bool
+    moderator_manage_banned_users: bool
+    moderator_manage_blocked_terms: bool
+    moderator_manage_chat_messages: bool
+    moderator_manage_chat_settings: bool
+    moderator_manage_guest_star: bool
+    moderator_manage_shield_mode: bool
+    moderator_manage_shoutouts: bool
+    moderator_manage_suspicious_users: bool
+    moderator_manage_unban_requests: bool
+    moderator_manage_warnings: bool
+    moderator_read_automod_settings: bool
+    moderator_read_banned_users: bool
+    moderator_read_blocked_terms: bool
+    moderator_read_chat_messages: bool
+    moderator_read_chat_settings: bool
+    moderator_read_chatters: bool
+    moderator_read_followers: bool
+    moderator_read_guest_star: bool
+    moderator_read_moderators: bool
+    moderator_read_shield_mode: bool
+    moderator_read_shoutouts: bool
+    moderator_read_suspicious_users: bool
+    moderator_read_unban_requests: bool
+    moderator_read_vips: bool
+    moderator_read_warnings: bool
+    user_bot: bool
+    user_edit: bool
+    user_edit_broadcast: bool
+    user_manage_blocked_users: bool
+    user_manage_chat_color: bool
+    user_manage_whispers: bool
+    user_read_blocked_users: bool
+    user_read_broadcast: bool
+    user_read_chat: bool
+    user_read_email: bool
+    user_read_emotes: bool
+    user_read_follows: bool
+    user_read_moderated_channels: bool
+    user_read_subscriptions: bool
+    user_read_whispers: bool
+    user_write_chat: bool
+    chat_edit: bool
+    chat_read: bool

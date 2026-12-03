@@ -15,7 +15,7 @@ maintainers = [
 version = "4.0.0a"
 description = "A powerful, asynchronous Python library for twitch.tv."
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.15"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "License :: OSI Approved :: MIT License",
@@ -30,7 +30,10 @@ classifiers = [
     "Topic :: Utilities",
 ]
 license = { file = "LICENSE"}
-dependencies = ["picows>=2.1.3,<=3", "aiohttp<=4"]
+dependencies = [
+    "picows>=2.1.3,<=3",
+    "aiohttp<=4",
+]
 
 [project.urls]
 Homepage = "https://github.com/TwitchIO/TwitchIO"
@@ -44,7 +47,7 @@ module-root = ""
 
 [tool.ruff]
 line-length = 125
-target-version = "py313"
+target-version = "py315"
 indent-width = 4
 exclude = ["venv", ".venv", ".venv*", "docs"]
 
@@ -96,28 +99,38 @@ indent-style = "space"
 skip-magic-trailing-comma = false
 line-ending = "auto"
 
-[tool.pyright]
+[tool.ty.environment]
+python-version = "3.15"
+
+[tool.ty.src]
 exclude = [
     ".venv",
     "venv",
     "docs",
-    "examples", 
-    "twitchio/__main__.py", 
-    "twitchio/version.py", 
-    "**/node_modules", 
-    "**/__pycache__", 
-    "**/.*"
+    "examples",
+    "twitchio/__main__.py",
+    "twitchio/version.py",
+    "**/node_modules",
+    "**/__pycache__",
+    "**/.*",
 ]
-useLibraryCodeForTypes = true
-typeCheckingMode = "strict"
-reportImportCycles = false
-reportPrivateUsage = false
-pythonVersion = "3.13"
+
+[tool.ty.rules]
+missing-type-argument = "error"              # reportMissingTypeArgument
+possibly-unresolved-reference = "error"      # reportPossiblyUnbound
+possibly-missing-attribute = "error"
+possibly-missing-import = "error"
+dynamic-function-decorator-return = "error"  # reportUntypedFunctionDecorator
+redundant-condition-strict = "warn"          # reportUnnecessaryComparison (stricter cases)
+invalid-implicit-return-in-function-with-stub-body = "ignore"
+
+[tool.ty.terminal]
+error-on-warning = true
 
 [dependency-groups]
 dev = [
     "ruff>=0.16.2",
-    "pyright>=1.1.414",
+    "ty>=1.0.0",
 ]
 
 [project.optional-dependencies]

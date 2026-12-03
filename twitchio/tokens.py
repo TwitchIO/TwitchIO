@@ -27,7 +27,7 @@ import pathlib
 from collections.abc import MutableMapping
 from typing import Any, NotRequired, Protocol, TypedDict
 
-from .utils import JSON_DUMPS, JSON_LOADS
+from .utils import JSON_DUMPS, JSON_LOADS, INCOMPLETE
 
 
 class TokenDictT(TypedDict):
@@ -49,7 +49,7 @@ class TokenManagerProtocol(Protocol):
 
     async def remove(self, user: str) -> None: ...
 
-    def get(self, user: ...) -> ...: ...
+    def get(self, user: INCOMPLETE) -> INCOMPLETE: ...
 
 
 class BaseTokenManager(TokenManagerProtocol):

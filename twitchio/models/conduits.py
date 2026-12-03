@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple, Self, Unpack
 
 from ..exceptions import HTTPException
 from .base import BaseModel, IdentifiableBaseModel, model_transform
+from ..utils import INCOMPLETE
 
 
 if TYPE_CHECKING:
@@ -104,7 +105,7 @@ class Conduit(IdentifiableBaseModel):
         await self._http.update_conduits(id=self.id, shard_count=count)
         self._shard_count = count
 
-    async def update_shards(self) -> ...: ...
+    async def update_shards(self) -> INCOMPLETE: ...
 
     async def subscribe(self, subscriptions: Collection[Subscription[Any]]) -> SubscriptionResults:
         transport: SubscriptionCreateTransport = {"method": "conduit", "conduit_id": self.id}
@@ -129,7 +130,7 @@ class Conduit(IdentifiableBaseModel):
 
         return SubscriptionResults(success=success, errors=errors)
 
-    async def unsubscribe(self, subscriptions: Collection[Subscription[Any]]) -> ...: ...
+    async def unsubscribe(self, subscriptions: Collection[Subscription[Any]]) -> INCOMPLETE: ...
 
 
 @model_transform()
@@ -147,5 +148,5 @@ class UpdatedShardPayload(BaseModel):
     __slots__ = ("errors", "shards")
 
     def __init__(self, **data: Unpack[UpdateConduitsShardsResponseT]) -> None:
-        self.shards: list[ConduitShard] = [ConduitShard(**i) for i in data["data"]]  # type: ignore[arg-type]
+        self.shards: list[ConduitShard] = [ConduitShard(**i) for i in data["data"]]  # type: ignore
         self.errors: list[UpdateConduitsShardsError] = data["errors"]

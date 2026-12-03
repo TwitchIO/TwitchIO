@@ -23,3 +23,4 @@ SOFTWARE.
 
 from .clients import HTTPClient as HTTPClient
 from .routes import Route as Route
+from .scopes import *

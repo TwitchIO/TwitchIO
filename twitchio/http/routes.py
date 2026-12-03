@@ -305,7 +305,7 @@ class Ratelimiter:
 
         try:
             return float(value)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
 
 

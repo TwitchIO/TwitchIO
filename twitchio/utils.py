@@ -30,17 +30,17 @@ import sys
 from typing import Any
 
 
-__all__ = ("DEFERRED", "JSON_LOADS", "MISSING", "ColorFormatter", "ColourFormatter", "setup_logging")
+__all__ = ("DEFERRED", "JSON_LOADS", "MISSING", "ColorFormatter", "ColourFormatter", "setup_logging", "INCOMPLETE")
 
 
 try:
     import orjson  # type: ignore
 
-    JSON_LOADS: Any = orjson.loads  # type: ignore
-    JSON_DUMPS: Any = orjson.dumps  # type: ignore
+    JSON_LOADS: Any = orjson.loads
+    JSON_DUMPS: Any = orjson.dumps
 except ImportError:
-    JSON_LOADS: Any = json.loads  # type: ignore
-    JSON_DUMPS: Any = json.dumps  # type: ignore
+    JSON_LOADS: Any = json.loads
+    JSON_DUMPS: Any = json.dumps
 
 
 PY_314: bool = sys.version_info >= (3, 14)
@@ -67,6 +67,9 @@ MISSING: Any = _Sentinel()
 
 # Sentinel value indicating a deferred assignment.
 DEFERRED: Any = _Sentinel()
+
+# ty doesn't allow "..." as type expressions; INCOMPLETE replaces the "..." placeholder...
+type INCOMPLETE = Any
 
 
 def is_docker() -> bool:
@@ -208,7 +211,7 @@ def setup_logging(
         handler = logging.StreamHandler()
 
     if formatter is None:
-        if isinstance(handler, logging.StreamHandler) and stream_supports_colour(handler.stream):  # type: ignore
+        if isinstance(handler, logging.StreamHandler) and stream_supports_colour(handler.stream):
             formatter = ColourFormatter()
         else:
             dt_fmt = "%Y-%m-%d %H:%M:%S"
@@ -222,7 +225,7 @@ def setup_logging(
 
     handler.setFormatter(formatter)
     logger.setLevel(level)
-    logger.addHandler(handler)  # type: ignore
+    logger.addHandler(handler)
 
 
 def has_eager() -> bool:

@@ -173,7 +173,8 @@ class Client:
             extras = {"session_id": session_id}
         elif transport is TransportMethod.CONDUIT:
             extras = {"conduit_id": conduit_id}
-        elif transport is TransportMethod.WEBHOOK:
+        else:
+            assert transport is TransportMethod.WEBHOOK
             extras = {"callback": callback, "secret": secret}
 
         data: SubscriptionCreateRequest = {**subscription._data, "transport": {"method": transport.value, **extras}}  # type: ignore
