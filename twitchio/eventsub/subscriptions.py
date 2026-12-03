@@ -39,8 +39,11 @@ from typing import (
 
 from ..enums import SubscriptionType
 from ..exceptions import MissingConditionError
-from ..http import Route
+from ..http import Route, Scopes
 from .conditions import *
+
+
+type GrantorKey = Literal["broadcaster_user_id", "moderator_user_id", "user_id"] | None
 
 
 __all__ = (
@@ -130,15 +133,16 @@ __all__ = (
     "WhisperReceivedSubscription",
 )
 
-# TODO: Doc generic classes
-
 
 class _BaseSubscription[T]:
     method: ClassVar[Literal["POST"]] = "POST"
     path: ClassVar[Literal["eventsub/subscriptions"]] = "eventsub/subscriptions"
     type: SubscriptionType
     version: str
-    scopes: ClassVar[...]
+    scopes: ClassVar[tuple[Scopes, ...]]
+    app_scopes: ClassVar[Scopes]
+    user_scopes: ClassVar[Scopes]
+    grantor: ClassVar[GrantorKey]
     __condition_keys__: ClassVar[frozenset[str]] = frozenset()
     __condition_required__: ClassVar[frozenset[str]] = frozenset()
 
@@ -235,10 +239,10 @@ class Subscription[T](_BaseSubscription[T]):
         if not isinstance(other, Subscription):
             return NotImplemented
 
-        return self.type == other.type and self.version == other.version and self.condition == other.condition  # type: ignore[Reason: Subscription Generic is always AnyCondition]
+        return self.type == other.type and self.version == other.version and self.condition == other.condition
 
     def __hash__(self) -> int:
-        return hash((self.type, self.version, frozenset(self.condition.items())))  # type: ignore[Reason: Subscription Generic is always AnyCondition]
+        return hash((self.type, self.version, frozenset(self.condition.items())))  # type: ignore # Reason: Subscription Generic is always AnyCondition
 
 
 class AutomodMessageHoldSubscription(Subscription[AutomodMessageHoldCT]):
@@ -261,7 +265,10 @@ class AutomodMessageHoldSubscription(Subscription[AutomodMessageHoldCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.AutomodMessageHold
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderator:manage:automod
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_manage_automod=True),)  # moderator:manage:automod
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[AutomodMessageHoldCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -288,7 +295,10 @@ class AutomodMessageHoldV2Subscription(Subscription[AutomodMessageHoldCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.AutomodMessageHold
     _version: ClassVar[str] = "2"
-    scopes = ...  # moderator:manage:automod
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_manage_automod=True),)  # moderator:manage:automod
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[AutomodMessageHoldCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -314,7 +324,10 @@ class AutomodMessageUpdateSubscription(Subscription[AutomodMessageUpdateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.AutomodMessageUpdate
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderator:manage:automod
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_manage_automod=True),)  # moderator:manage:automod
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[AutomodMessageUpdateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -341,7 +354,10 @@ class AutomodMessageUpdateV2Subscription(Subscription[AutomodMessageUpdateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.AutomodMessageUpdate
     _version: ClassVar[str] = "2"
-    scopes = ...  # moderator:manage:automod
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_manage_automod=True),)  # moderator:manage:automod
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[AutomodMessageUpdateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -367,7 +383,10 @@ class AutomodSettingsUpdateSubscription(Subscription[AutomodSettingsUpdateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.AutomodSettingsUpdate
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderator:read:automod_settings
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_read_automod_settings=True),)  # moderator:read:automod_settings
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[AutomodSettingsUpdateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -393,7 +412,10 @@ class AutomodTermsUpdateSubscription(Subscription[AutomodTermsUpdateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.AutomodTermsUpdate
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderator:manage:automod
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_manage_automod=True),)  # moderator:manage:automod
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[AutomodTermsUpdateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -416,7 +438,10 @@ class ChannelBitsUseSubscription(Subscription[ChannelBitUseCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelBitsUse
     _version: ClassVar[str] = "1"
-    scopes = ...  # bits:read
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(bits_read=True),)  # bits:read
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelBitUseCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -439,7 +464,10 @@ class ChannelUpdateSubscription(Subscription[ChannelUpdateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelUpdate
     _version: ClassVar[str] = "2"
-    scopes = ...  # No scopes required
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes required
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = None
 
     def __init__(self, **condition: Unpack[ChannelUpdateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -465,7 +493,10 @@ class ChannelFollowSubscription(Subscription[ChannelFollowCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelFollow
     _version: ClassVar[str] = "2"
-    scopes = ...  # moderator:read:followers
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_read_followers=True),)  # moderator:read:followers
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ChannelFollowCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -487,7 +518,10 @@ class AdBreakBeginSubscription(Subscription[ChannelAdBreakBeginCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelAdBreakBegin
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:ads
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_ads=True),)  # channel:read:ads
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelAdBreakBeginCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -513,7 +547,10 @@ class ChatClearSubscription(Subscription[ChannelChatClearCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatClear
     _version: ClassVar[str] = "1"
-    scopes = ...  # user:read:chat (app token: also user:bot, and channel:bot or moderator status)
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
+    app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
+    user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
+    grantor: ClassVar[GrantorKey] = "user_id"
 
     def __init__(self, **condition: Unpack[ChannelChatClearCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -539,7 +576,10 @@ class ChatClearUserMessagesSubscription(Subscription[ChannelChatClearUserMessage
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatClearUserMessages
     _version: ClassVar[str] = "1"
-    scopes = ...  # user:read:chat (app token: also user:bot, and channel:bot or moderator status)
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
+    app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
+    user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
+    grantor: ClassVar[GrantorKey] = "user_id"
 
     def __init__(self, **condition: Unpack[ChannelChatClearUserMessagesCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -565,7 +605,10 @@ class ChatMessageSubscription(Subscription[ChannelChatMessageCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatMessage
     _version: ClassVar[str] = "1"
-    scopes = ...  # user:read:chat (app token: also user:bot, and channel:bot or moderator status)
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
+    app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
+    user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
+    grantor: ClassVar[GrantorKey] = "user_id"
 
     def __init__(self, **condition: Unpack[ChannelChatMessageCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -591,7 +634,10 @@ class ChatMessageDeleteSubscription(Subscription[ChannelChatMessageDeleteCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatMessageDelete
     _version: ClassVar[str] = "1"
-    scopes = ...  # user:read:chat (app token: also user:bot, and channel:bot or moderator status)
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
+    app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
+    user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
+    grantor: ClassVar[GrantorKey] = "user_id"
 
     def __init__(self, **condition: Unpack[ChannelChatMessageDeleteCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -618,7 +664,10 @@ class ChatNotificationSubscription(Subscription[ChannelChatNotificationCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatNotification
     _version: ClassVar[str] = "1"
-    scopes = ...  # user:read:chat (app token: also user:bot, and channel:bot or moderator status)
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
+    app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
+    user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
+    grantor: ClassVar[GrantorKey] = "user_id"
 
     def __init__(self, **condition: Unpack[ChannelChatNotificationCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -644,7 +693,10 @@ class ChatSettingsUpdateSubscription(Subscription[ChannelChatSettingsUpdateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatSettingsUpdate
     _version: ClassVar[str] = "1"
-    scopes = ...  # user:read:chat (app token: also user:bot, and channel:bot or moderator status)
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
+    app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
+    user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
+    grantor: ClassVar[GrantorKey] = "user_id"
 
     def __init__(self, **condition: Unpack[ChannelChatSettingsUpdateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -669,7 +721,10 @@ class ChatUserMessageHoldSubscription(Subscription[ChannelChatUserMessageHoldCT]
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatUserMessageHold
     _version: ClassVar[str] = "1"
-    scopes = ...  # user:read:chat (app token: also user:bot)
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
+    app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "user_id"
 
     def __init__(self, **condition: Unpack[ChannelChatUserMessageHoldCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -694,7 +749,10 @@ class ChatUserMessageUpdateSubscription(Subscription[ChannelChatUserMessageUpdat
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatUserMessageUpdate
     _version: ClassVar[str] = "1"
-    scopes = ...  # user:read:chat (app token: also user:bot)
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
+    app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "user_id"
 
     def __init__(self, **condition: Unpack[ChannelChatUserMessageUpdate]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -716,7 +774,10 @@ class SharedChatSessionBeginSubscription(Subscription[ChannelSharedChatSessionBe
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSharedChatBegin
     _version: ClassVar[str] = "1"
-    scopes = ...  # No scopes required
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes required
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = None
 
     def __init__(self, **condition: Unpack[ChannelSharedChatSessionBeginCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -738,7 +799,10 @@ class SharedChatSessionUpdateSubscription(Subscription[ChannelSharedChatSessionU
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSharedChatUpdate
     _version: ClassVar[str] = "1"
-    scopes = ...  # No scopes required
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes required
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = None
 
     def __init__(self, **condition: Unpack[ChannelSharedChatSessionUpdateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -760,7 +824,10 @@ class SharedChatSessionEndSubscription(Subscription[ChannelSharedChatSessionEndC
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSharedChatEnd
     _version: ClassVar[str] = "1"
-    scopes = ...  # No scopes required
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes required
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = None
 
     def __init__(self, **condition: Unpack[ChannelSharedChatSessionEndCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -782,7 +849,10 @@ class ChannelSubscribeSubscription(Subscription[ChannelSubscribeCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSubscribe
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:subscriptions
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_subscriptions=True),)  # channel:read:subscriptions
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelSubscribeCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -804,7 +874,10 @@ class ChannelSubscriptionEndSubscription(Subscription[ChannelSubscriptionEndCT])
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSubscriptionEnd
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:subscriptions
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_subscriptions=True),)  # channel:read:subscriptions
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelSubscriptionEndCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -826,7 +899,10 @@ class ChannelSubscriptionGiftSubscription(Subscription[ChannelSubscriptionGiftCT
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSubscriptionGift
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:subscriptions
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_subscriptions=True),)  # channel:read:subscriptions
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelSubscriptionGiftCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -848,7 +924,10 @@ class ChannelSubscribeMessageSubscription(Subscription[ChannelSubscriptionMessag
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSubscriptionMessage
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:subscriptions
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_subscriptions=True),)  # channel:read:subscriptions
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelSubscriptionMessageCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -870,7 +949,10 @@ class ChannelCheerSubscription(Subscription[ChannelCheerCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelCheer
     _version: ClassVar[str] = "1"
-    scopes = ...  # bits:read
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(bits_read=True),)  # bits:read
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelCheerCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -896,7 +978,10 @@ class ChannelRaidSubscription(Subscription[ChannelRaidCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelRaid
     _version: ClassVar[str] = "1"
-    scopes = ...  # No scopes required
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes required
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = None
 
     def __init__(self, **condition: Unpack[ChannelRaidCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -918,7 +1003,10 @@ class ChannelBanSubscription(Subscription[ChannelBanCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelBan
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:moderate
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_moderate=True),)  # channel:moderate
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelBanCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -940,7 +1028,10 @@ class ChannelUnbanSubscription(Subscription[ChannelUnbanCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelUnban
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:moderate
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_moderate=True),)  # channel:moderate
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelUnbanCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -966,7 +1057,13 @@ class ChannelUnbanRequestSubscription(Subscription[ChannelUnbanRequestCreateCT])
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelUnbanRequestCreate
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderator:read:unban_requests or moderator:manage:unban_requests
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(moderator_read_unban_requests=True),
+        Scopes(moderator_manage_unban_requests=True),
+    )  # moderator:read:unban_requests or moderator:manage:unban_requests
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ChannelUnbanRequestCreateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -992,7 +1089,13 @@ class ChannelUnbanRequestResolveSubscription(Subscription[ChannelUnbanRequestRes
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelUnbanRequestResolve
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderator:read:unban_requests or moderator:manage:unban_requests
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(moderator_read_unban_requests=True),
+        Scopes(moderator_manage_unban_requests=True),
+    )  # moderator:read:unban_requests or moderator:manage:unban_requests
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ChannelUnbanRequestResolveCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1027,7 +1130,29 @@ class ChannelModerateSubscription(Subscription[ChannelModerateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelModerate
     _version: ClassVar[str] = "1"
-    scopes = ...  # (moderator:read:blocked_terms or moderator:manage:blocked_terms), (moderator:read:chat_settings or moderator:manage:chat_settings), (moderator:read:unban_requests or moderator:manage:unban_requests), (moderator:read:banned_users or moderator:manage:banned_users), (moderator:read:chat_messages or moderator:manage:chat_messages), moderator:read:moderators, moderator:read:vips  # fmt: skip
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(
+            moderator_read_blocked_terms=True,
+            moderator_read_chat_settings=True,
+            moderator_read_unban_requests=True,
+            moderator_read_banned_users=True,
+            moderator_read_chat_messages=True,
+            moderator_read_moderators=True,
+            moderator_read_vips=True,
+        ),
+        Scopes(
+            moderator_manage_blocked_terms=True,
+            moderator_manage_chat_settings=True,
+            moderator_manage_unban_requests=True,
+            moderator_manage_banned_users=True,
+            moderator_manage_chat_messages=True,
+            moderator_read_moderators=True,
+            moderator_read_vips=True,
+        ),
+    )  # (moderator:read:blocked_terms or moderator:manage:blocked_terms), (moderator:read:chat_settings or moderator:manage:chat_settings), (moderator:read:unban_requests or moderator:manage:unban_requests), (moderator:read:banned_users or moderator:manage:banned_users), (moderator:read:chat_messages or moderator:manage:chat_messages), moderator:read:moderators, moderator:read:vips  # fmt: skip
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ChannelModerateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1063,7 +1188,31 @@ class ChannelModerateV2Subscription(Subscription[ChannelModerateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelModerate
     _version: ClassVar[str] = "2"
-    scopes = ...  # (moderator:read:blocked_terms or moderator:manage:blocked_terms), (moderator:read:chat_settings or moderator:manage:chat_settings), (moderator:read:unban_requests or moderator:manage:unban_requests), (moderator:read:banned_users or moderator:manage:banned_users), (moderator:read:chat_messages or moderator:manage:chat_messages), (moderator:read:warnings or moderator:manage:warnings), moderator:read:moderators, moderator:read:vips  # fmt: skip
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(
+            moderator_read_blocked_terms=True,
+            moderator_read_chat_settings=True,
+            moderator_read_unban_requests=True,
+            moderator_read_banned_users=True,
+            moderator_read_chat_messages=True,
+            moderator_read_warnings=True,
+            moderator_read_moderators=True,
+            moderator_read_vips=True,
+        ),
+        Scopes(
+            moderator_manage_blocked_terms=True,
+            moderator_manage_chat_settings=True,
+            moderator_manage_unban_requests=True,
+            moderator_manage_banned_users=True,
+            moderator_manage_chat_messages=True,
+            moderator_manage_warnings=True,
+            moderator_read_moderators=True,
+            moderator_read_vips=True,
+        ),
+    )  # (moderator:read:blocked_terms or moderator:manage:blocked_terms), (moderator:read:chat_settings or moderator:manage:chat_settings), (moderator:read:unban_requests or moderator:manage:unban_requests), (moderator:read:banned_users or moderator:manage:banned_users), (moderator:read:chat_messages or moderator:manage:chat_messages), (moderator:read:warnings or moderator:manage:warnings), moderator:read:moderators, moderator:read:vips  # fmt: skip
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ChannelModerateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1085,7 +1234,10 @@ class ChannelModeratorAddSubscription(Subscription[ChannelModeratorAddCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelModeratorAdd
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderation:read
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderation_read=True),)  # moderation:read
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelModeratorAddCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1107,7 +1259,10 @@ class ChannelModeratorRemoveSubscription(Subscription[ChannelModeratorRemoveCT])
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelModeratorRemove
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderation:read
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderation_read=True),)  # moderation:read
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelModeratorRemoveCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1137,7 +1292,15 @@ class GuestStarSessionBeginSubscription(Subscription[ChannelGuestStarSessionBegi
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelGuestStarSessionBegin
     _version: ClassVar[str] = "beta"
-    scopes = ...  # channel:read:guest_star or channel:manage:guest_star or moderator:read:guest_star or moderator:manage:guest_star  # fmt: skip
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_guest_star=True),
+        Scopes(channel_manage_guest_star=True),
+        Scopes(moderator_read_guest_star=True),
+        Scopes(moderator_manage_guest_star=True),
+    )  # channel:read:guest_star or channel:manage:guest_star or moderator:read:guest_star or moderator:manage:guest_star  # fmt: skip
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ChannelGuestStarSessionBeginCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1167,7 +1330,15 @@ class GuestStarSessionEndSubscription(Subscription[ChannelGuestStarSessionEndCT]
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelGuestStarSessionEnd
     _version: ClassVar[str] = "beta"
-    scopes = ...  # channel:read:guest_star or channel:manage:guest_star or moderator:read:guest_star or moderator:manage:guest_star  # fmt: skip
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_guest_star=True),
+        Scopes(channel_manage_guest_star=True),
+        Scopes(moderator_read_guest_star=True),
+        Scopes(moderator_manage_guest_star=True),
+    )  # channel:read:guest_star or channel:manage:guest_star or moderator:read:guest_star or moderator:manage:guest_star  # fmt: skip
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ChannelGuestStarSessionEndCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1197,7 +1368,15 @@ class GuestStarGuestUpdateSubscription(Subscription[ChannelGuestStarGuestUpdate]
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelGuestStarGuestUpdate
     _version: ClassVar[str] = "beta"
-    scopes = ...  # channel:read:guest_star or channel:manage:guest_star or moderator:read:guest_star or moderator:manage:guest_star  # fmt: skip
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_guest_star=True),
+        Scopes(channel_manage_guest_star=True),
+        Scopes(moderator_read_guest_star=True),
+        Scopes(moderator_manage_guest_star=True),
+    )  # channel:read:guest_star or channel:manage:guest_star or moderator:read:guest_star or moderator:manage:guest_star  # fmt: skip
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ChannelGuestStarGuestUpdate]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1227,7 +1406,15 @@ class GuestStarSettingsUpdateSubscription(Subscription[ChannelGuestStarSettingsU
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelGuestStarSettingsUpdate
     _version: ClassVar[str] = "beta"
-    scopes = ...  # channel:read:guest_star or channel:manage:guest_star or moderator:read:guest_star or moderator:manage:guest_star  # fmt: skip
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_guest_star=True),
+        Scopes(channel_manage_guest_star=True),
+        Scopes(moderator_read_guest_star=True),
+        Scopes(moderator_manage_guest_star=True),
+    )  # channel:read:guest_star or channel:manage:guest_star or moderator:read:guest_star or moderator:manage:guest_star  # fmt: skip
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ChannelGuestStarSettingsUpdate]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1249,7 +1436,13 @@ class ChannelPointsAutoRedeemSubscription(Subscription[ChannelPointsAutomaticRew
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChannelPointsAutomaticRewardRedemptionAdd
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:redemptions or channel:manage:redemptions
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_redemptions=True),
+        Scopes(channel_manage_redemptions=True),
+    )  # channel:read:redemptions or channel:manage:redemptions
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelPointsAutomaticRewardRedemptionAddCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1272,7 +1465,13 @@ class ChannelPointsAutoRedeemV2Subscription(Subscription[ChannelPointsAutomaticR
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChannelPointsAutomaticRewardRedemptionAdd
     _version: ClassVar[str] = "2"
-    scopes = ...  # channel:read:redemptions or channel:manage:redemptions
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_redemptions=True),
+        Scopes(channel_manage_redemptions=True),
+    )  # channel:read:redemptions or channel:manage:redemptions
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelPointsAutomaticRewardRedemptionAddCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1294,7 +1493,13 @@ class ChannelPointsRewardAddSubscription(Subscription[ChannelPointsCustomRewardA
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChannelPointsCustomRewardAdd
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:redemptions or channel:manage:redemptions
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_redemptions=True),
+        Scopes(channel_manage_redemptions=True),
+    )  # channel:read:redemptions or channel:manage:redemptions
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelPointsCustomRewardAddCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1318,7 +1523,13 @@ class ChannelPointsRewardUpdateSubscription(Subscription[ChannelPointsCustomRewa
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChannelPointsCustomRewardUpdate
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:redemptions or channel:manage:redemptions
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_redemptions=True),
+        Scopes(channel_manage_redemptions=True),
+    )  # channel:read:redemptions or channel:manage:redemptions
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelPointsCustomRewardUpdateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1342,7 +1553,13 @@ class ChannelPointsRewardRemoveSubscription(Subscription[ChannelPointsCustomRewa
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChannelPointsCustomRewardRemove
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:redemptions or channel:manage:redemptions
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_redemptions=True),
+        Scopes(channel_manage_redemptions=True),
+    )  # channel:read:redemptions or channel:manage:redemptions
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelPointsCustomRewardRemoveCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1366,7 +1583,13 @@ class ChannelPointsRedeemAddSubscription(Subscription[ChannelPointsCustomRewardR
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChannelPointsCustomRewardRedemptionAdd
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:redemptions or channel:manage:redemptions
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_redemptions=True),
+        Scopes(channel_manage_redemptions=True),
+    )  # channel:read:redemptions or channel:manage:redemptions
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelPointsCustomRewardRedemptionAddCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1391,7 +1614,13 @@ class ChannelPointsRedeemUpdateSubscription(Subscription[ChannelPointsCustomRewa
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChannelPointsCustomRewardRedemptionUpdate
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:redemptions or channel:manage:redemptions
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_redemptions=True),
+        Scopes(channel_manage_redemptions=True),
+    )  # channel:read:redemptions or channel:manage:redemptions
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelPointsCustomRewardRedemptionUpdateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1416,7 +1645,10 @@ class CustomPowerupRedeemAddSubscription(Subscription[ChannelCustomPowerUpRedemp
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelCustomPowerupRedemptionAdd
     _version: ClassVar[str] = "1"
-    scopes = ...  # bits:read
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(bits_read=True),)  # bits:read
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelCustomPowerUpRedemptionAddCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1438,7 +1670,13 @@ class ChannelPollBeginSubscription(Subscription[ChannelPollBeginCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelPollBegin
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:polls or channel:manage:polls
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_polls=True),
+        Scopes(channel_manage_polls=True),
+    )  # channel:read:polls or channel:manage:polls
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelPollBeginCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1460,7 +1698,13 @@ class ChannelPollProgressSubscription(Subscription[ChannelPollProgressCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelPollProgress
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:polls or channel:manage:polls
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_polls=True),
+        Scopes(channel_manage_polls=True),
+    )  # channel:read:polls or channel:manage:polls
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelPollProgressCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1482,7 +1726,13 @@ class ChannelPollEndSubscription(Subscription[ChannelPollEndCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelPollEnd
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:polls or channel:manage:polls
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_polls=True),
+        Scopes(channel_manage_polls=True),
+    )  # channel:read:polls or channel:manage:polls
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelPollEndCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1504,7 +1754,13 @@ class ChannelPredictionBeginSubscription(Subscription[ChannelPredictionBeginCT])
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelPredictionBegin
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:predictions or channel:manage:predictions
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_predictions=True),
+        Scopes(channel_manage_predictions=True),
+    )  # channel:read:predictions or channel:manage:predictions
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelPredictionBeginCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1526,7 +1782,13 @@ class ChannelPredictionProgressSubscription(Subscription[ChannelPredictionProgre
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelPredictionProgress
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:predictions or channel:manage:predictions
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_predictions=True),
+        Scopes(channel_manage_predictions=True),
+    )  # channel:read:predictions or channel:manage:predictions
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelPredictionProgressCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1548,7 +1810,13 @@ class ChannelPredictionLockSubscription(Subscription[ChannelPredictionLockCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelPredictionLock
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:predictions or channel:manage:predictions
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_predictions=True),
+        Scopes(channel_manage_predictions=True),
+    )  # channel:read:predictions or channel:manage:predictions
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelPredictionLockCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1570,7 +1838,13 @@ class ChannelPredictionEndSubscription(Subscription[ChannelPredictionEndCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelPredictionEnd
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:predictions or channel:manage:predictions
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_predictions=True),
+        Scopes(channel_manage_predictions=True),
+    )  # channel:read:predictions or channel:manage:predictions
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelPredictionEndCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1596,7 +1870,10 @@ class SuspiciousUserMessageSubscription(Subscription[ChannelSuspiciousUserMessag
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSuspiciousUserMessage
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderator:read:suspicious_users
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_read_suspicious_users=True),)  # moderator:read:suspicious_users
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ChannelSuspiciousUserMessageCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1622,7 +1899,10 @@ class SuspiciousUserUpdateSubscription(Subscription[ChannelSuspiciousUserUpdateC
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSuspiciousUserUpdate
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderator:read:suspicious_users
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_read_suspicious_users=True),)  # moderator:read:suspicious_users
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ChannelSuspiciousUserUpdateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1644,7 +1924,13 @@ class ChannelVIPAddSubscription(Subscription[ChannelVIPAddCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelVipAdd
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:vips or channel:manage:vips
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_vips=True),
+        Scopes(channel_manage_vips=True),
+    )  # channel:read:vips or channel:manage:vips
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelVIPAddCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1666,7 +1952,13 @@ class ChannelVIPRemoveSubscription(Subscription[ChannelVIPRemoveCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelVipRemove
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:vips or channel:manage:vips
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(channel_read_vips=True),
+        Scopes(channel_manage_vips=True),
+    )  # channel:read:vips or channel:manage:vips
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[ChannelVIPRemoveCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1692,7 +1984,13 @@ class ChannelWarningAcknowledgementSubscription(Subscription[ChannelWarningAckno
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelWarningAcknowledgement
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderator:read:warnings or moderator:manage:warnings
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(moderator_read_warnings=True),
+        Scopes(moderator_manage_warnings=True),
+    )  # moderator:read:warnings or moderator:manage:warnings
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ChannelWarningAcknowledgeCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1718,7 +2016,13 @@ class ChannelWarningSendSubscription(Subscription[ChannelWarningSendCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelWarningSend
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderator:read:warnings or moderator:manage:warnings
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(moderator_read_warnings=True),
+        Scopes(moderator_manage_warnings=True),
+    )  # moderator:read:warnings or moderator:manage:warnings
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ChannelWarningSendCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1740,7 +2044,10 @@ class CharityDonationSubscription(Subscription[CharityDonationCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelCharityCampaignDonate
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:charity
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_charity=True),)  # channel:read:charity
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[CharityDonationCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1762,7 +2069,10 @@ class CharityCampaignStartSubscription(Subscription[CharityCampaignStartCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelCharityCampaignStart
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:charity
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_charity=True),)  # channel:read:charity
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[CharityCampaignStartCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1785,7 +2095,10 @@ class CharityCampaignProgressSubscription(Subscription[CharityCampaignProgressCT
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelCharityCampaignProgress
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:charity
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_charity=True),)  # channel:read:charity
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[CharityCampaignProgressCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1807,7 +2120,10 @@ class CharityCampaignStopSubscription(Subscription[CharityCampaignStopCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelCharityCampaignStop
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:charity
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_charity=True),)  # channel:read:charity
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[CharityCampaignStopCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1832,7 +2148,10 @@ class ConduitShardDisabledSubscription(Subscription[ConduitShardDisabledCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ConduitShardDisabled
     _version: ClassVar[str] = "1"
-    scopes = ...  # No scopes; requires an app access token
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes; requires an app access token
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = None
 
     def __init__(self, **condition: Unpack[ConduitShardDisabledCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1861,7 +2180,10 @@ class DropEntitlementGrantSubscription(Subscription[DropEntitlementGrantCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.DropEntitlementGrant
     _version: ClassVar[str] = "1"
-    scopes = ...  # No scopes; requires an app access token
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes; requires an app access token
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = None
 
     def __init__(self, **condition: Unpack[DropEntitlementGrantCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1888,7 +2210,10 @@ class ExtensionBitsTransactionCreateSubscription(Subscription[ExtensionBitsTrans
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ExtensionBitsTransactionCreate
     _version: ClassVar[str] = "1"
-    scopes = ...  # No scopes; requires an app access token
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes; requires an app access token
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = None
 
     def __init__(self, **condition: Unpack[ExtensionBitsTransactionCreateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1910,7 +2235,10 @@ class GoalBeginSubscription(Subscription[GoalsCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelGoalBegin
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:goals
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_goals=True),)  # channel:read:goals
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[GoalsCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1932,7 +2260,10 @@ class GoalProgressSubscription(Subscription[GoalsCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelGoalProgress
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:goals
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_goals=True),)  # channel:read:goals
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[GoalsCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1954,7 +2285,10 @@ class GoalEndSubscription(Subscription[GoalsCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelGoalEnd
     _version: ClassVar[str] = "1"
-    scopes = ...  # channel:read:goals
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_goals=True),)  # channel:read:goals
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[GoalsCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1976,7 +2310,10 @@ class HypeTrainBeginSubscription(Subscription[HypeTrainBeginCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelHypeTrainBegin
     _version: ClassVar[str] = "2"
-    scopes = ...  # channel:read:hype_train
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_hype_train=True),)  # channel:read:hype_train
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[HypeTrainBeginCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -1998,7 +2335,10 @@ class HypeTrainProgressSubscription(Subscription[HypeTrainProgressCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelHypeTrainProgress
     _version: ClassVar[str] = "2"
-    scopes = ...  # channel:read:hype_train
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_hype_train=True),)  # channel:read:hype_train
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[HypeTrainProgressCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -2020,7 +2360,10 @@ class HypeTrainEndSubscription(Subscription[HypeTrainEndCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelHypeTrainEnd
     _version: ClassVar[str] = "2"
-    scopes = ...  # channel:read:hype_train
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_hype_train=True),)  # channel:read:hype_train
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "broadcaster_user_id"
 
     def __init__(self, **condition: Unpack[HypeTrainEndCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -2046,7 +2389,13 @@ class ShieldModeBeginSubscription(Subscription[ShieldModeBeginCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelShieldModeBegin
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderator:read:shield_mode or moderator:manage:shield_mode
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(moderator_read_shield_mode=True),
+        Scopes(moderator_manage_shield_mode=True),
+    )  # moderator:read:shield_mode or moderator:manage:shield_mode
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ShieldModeBeginCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -2072,7 +2421,13 @@ class ShieldModeEndSubscription(Subscription[ShieldModeEndCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelShieldModeEnd
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderator:read:shield_mode or moderator:manage:shield_mode
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(moderator_read_shield_mode=True),
+        Scopes(moderator_manage_shield_mode=True),
+    )  # moderator:read:shield_mode or moderator:manage:shield_mode
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ShieldModeEndCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -2098,7 +2453,13 @@ class ShoutoutCreateSubscription(Subscription[ShoutoutCreateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelShoutoutCreate
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderator:read:shoutouts or moderator:manage:shoutouts
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(moderator_read_shoutouts=True),
+        Scopes(moderator_manage_shoutouts=True),
+    )  # moderator:read:shoutouts or moderator:manage:shoutouts
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ShoutoutCreateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -2124,7 +2485,13 @@ class ShoutoutReceiveSubscription(Subscription[ShoutoutReceiveCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelShoutoutReceive
     _version: ClassVar[str] = "1"
-    scopes = ...  # moderator:read:shoutouts or moderator:manage:shoutouts
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(moderator_read_shoutouts=True),
+        Scopes(moderator_manage_shoutouts=True),
+    )  # moderator:read:shoutouts or moderator:manage:shoutouts
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "moderator_user_id"
 
     def __init__(self, **condition: Unpack[ShoutoutReceiveCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -2146,7 +2513,10 @@ class StreamOnlineSubscription(Subscription[StreamOnlineCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.StreamOnline
     _version: ClassVar[str] = "1"
-    scopes = ...  # No scopes required
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes required
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = None
 
     def __init__(self, **condition: Unpack[StreamOnlineCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -2168,7 +2538,10 @@ class StreamOfflineSubscription(Subscription[StreamOfflineCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.StreamOffline
     _version: ClassVar[str] = "1"
-    scopes = ...  # No scopes required
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes required
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = None
 
     def __init__(self, **condition: Unpack[StreamOfflineCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -2191,7 +2564,10 @@ class UserAuthorizationGrantSubscription(Subscription[UserAuthorizationGrantCT])
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.UserAuthorizationGrant
     _version: ClassVar[str] = "1"
-    scopes = ...  # No scopes; requires an app access token
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes; requires an app access token
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = None
 
     def __init__(self, **condition: Unpack[UserAuthorizationGrantCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -2214,7 +2590,10 @@ class UserAuthorizationRevokeSubscription(Subscription[UserAuthorizationRevokeCT
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.UserAuthorizationRevoke
     _version: ClassVar[str] = "1"
-    scopes = ...  # No scopes; requires an app access token
+    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes; requires an app access token
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = None
 
     def __init__(self, **condition: Unpack[UserAuthorizationRevokeCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -2237,7 +2616,13 @@ class UserUpdateSubscription(Subscription[UserUpdateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.UserUpdate
     _version: ClassVar[str] = "1"
-    scopes = ...  # No scopes required (user:read:email adds the email field)
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(),
+        Scopes(user_read_email=True),
+    )  # No scopes required (user:read:email adds the email field)
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = None
 
     def __init__(self, **condition: Unpack[UserUpdateCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
@@ -2259,7 +2644,13 @@ class WhisperReceivedSubscription(Subscription[WhisperReceivedCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.UserWhisperMessage
     _version: ClassVar[str] = "1"
-    scopes = ...  # user:read:whispers or user:manage:whispers
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(user_read_whispers=True),
+        Scopes(user_manage_whispers=True),
+    )  # user:read:whispers or user:manage:whispers
+    app_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes()
+    grantor: ClassVar[GrantorKey] = "user_id"
 
     def __init__(self, **condition: Unpack[WhisperReceivedCT]) -> None:
         super().__init__(condition=condition, type=self._type, version=self._version)
