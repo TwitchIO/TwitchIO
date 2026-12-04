@@ -23,7 +23,7 @@ SOFTWARE.
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from typing import Self, TYPE_CHECKING, Any, Unpack
 import urllib.parse
 
@@ -167,7 +167,7 @@ class Scopes:
         return [self._format(name) for name, value in self.as_dict().items() if value]
 
     def as_str(self, *, unquote: bool = False, delimiter: str = "+") -> str:
-        set_ = self.as_list()
+        set_: list[str] = self.as_list()
         return delimiter.join([s if unquote else urllib.parse.quote(s) for s in set_])
 
     def as_dict(self) -> dict[str, bool]:
@@ -188,7 +188,39 @@ class Intent:
         self.bot: Scopes = Scopes()
 
     @classmethod
-    def from_subscriptions(cls, subs: Collection[Subscription[Any]], *, prefer_manage: bool = False) -> Self: ...
+    def from_subscriptions(
+        cls,
+        subs: Collection[Subscription[Any]],
+        *,
+        prefer_manage: bool = False,
+        app_token: bool = True,
+    ) -> Self:
+        intent: Self = cls()
+
+        for sub in subs:
+            if sub.grantor is None:
+                continue
+
+            alternatives: tuple[Scopes, ...] = sub.scopes
+            selected: Scopes = alternatives[0]
+
+            if prefer_manage:
+                selected = next((a for a in alternatives if any(":manage:" in s for s in a.as_list())), alternatives[0])
+
+            condition: Mapping[str, Any] = sub.condition
+            broadcaster: str | None = condition.get("broadcaster_user_id")
+            holder: str | None = condition.get(sub.grantor)
+
+            if holder == broadcaster:
+                intent.user |= selected
+            else:
+                intent.bot |= selected
+
+            if app_token:
+                intent.bot |= sub.app_scopes
+                intent.user |= sub.user_scopes
+
+        return intent
 
     def chat_bot(self) -> Self: ...
 
