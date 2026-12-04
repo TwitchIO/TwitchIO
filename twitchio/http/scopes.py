@@ -226,14 +226,42 @@ class Intent:
 
     def chat_bot(self) -> Self:
         sub = eventsub.ChatMessageSubscription
-        
+
         self.user |= sub.user_scopes
         self.bot |= sub.scopes[0] if not self.use_app_token else sub.app_scopes
-        
+
         return self
 
     def moderator_chat_bot(self) -> Self: ...
 
-    def view_rewards(self) -> Self: ...
+    def view_rewards(self) -> Self:
+        subs = (
+            eventsub.ChannelPointsRewardAddSubscription,
+            eventsub.ChannelPointsRewardRemoveSubscription,
+            eventsub.ChannelPointsRewardUpdateSubscription,
+        )
 
-    def manage_rewards(self) -> Self: ...
+        for sub in subs:
+            self.user |= sub.scopes[0]
+
+            if self.use_app_token:
+                self.bot |= sub.app_scopes
+                self.user |= sub.user_scopes
+
+        return self
+
+    def manage_rewards(self) -> Self:
+        subs = (
+            eventsub.ChannelPointsRewardAddSubscription,
+            eventsub.ChannelPointsRewardRemoveSubscription,
+            eventsub.ChannelPointsRewardUpdateSubscription,
+        )
+
+        for sub in subs:
+            self.user |= sub.scopes[-1]  # Manage scopes...
+
+            if self.use_app_token:
+                self.bot |= sub.app_scopes
+                self.user |= sub.user_scopes
+
+        return self
