@@ -22,6 +22,7 @@ SOFTWARE.
 """
 
 from __future__ import annotations
+from twitchio import eventsub
 
 from collections.abc import Collection, Mapping
 from typing import Self, TYPE_CHECKING, Any, Unpack
@@ -183,9 +184,10 @@ class Scopes:
 
 
 class Intent:
-    def __init__(self) -> None:
+    def __init__(self, *, use_app_token: bool = True) -> None:
         self.user: Scopes = Scopes()
         self.bot: Scopes = Scopes()
+        self.use_app_token: bool = use_app_token
 
     @classmethod
     def from_subscriptions(
@@ -193,9 +195,9 @@ class Intent:
         subs: Collection[Subscription[Any]],
         *,
         prefer_manage: bool = False,
-        app_token: bool = True,
+        use_app_token: bool = True,
     ) -> Self:
-        intent: Self = cls()
+        intent: Self = cls(use_app_token=use_app_token)
 
         for sub in subs:
             if sub.grantor is None:
@@ -216,13 +218,19 @@ class Intent:
             else:
                 intent.bot |= selected
 
-            if app_token:
+            if use_app_token:
                 intent.bot |= sub.app_scopes
                 intent.user |= sub.user_scopes
 
         return intent
 
-    def chat_bot(self) -> Self: ...
+    def chat_bot(self) -> Self:
+        sub = eventsub.ChatMessageSubscription
+        
+        self.user |= sub.user_scopes
+        self.bot |= sub.scopes[0] if not self.use_app_token else sub.app_scopes
+        
+        return self
 
     def moderator_chat_bot(self) -> Self: ...
 
