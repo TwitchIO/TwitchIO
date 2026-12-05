@@ -103,7 +103,7 @@ class FrozenBaseModel(BaseModel):
 
 def model_transform(*, frozen: bool = True) -> Callable[[type[T]], type[T]]:
     def wrapper(cls: type[T]) -> type[T]:
-        if frozen and not cls.__dict__.get("__slots__"):
+        if frozen and "__slots__" not in cls.__dict__:
             raise TypeError("Cannot create a frozen model without '__slots__'.")
 
         ns: dict[str, Any] = {
@@ -120,8 +120,13 @@ def model_transform(*, frozen: bool = True) -> Callable[[type[T]], type[T]]:
             if not getattr(cls, "__id_kind__", None):
                 ns["__id_kind__"] = cls.__name__
 
-        bases = (cls, FrozenBaseModel) if frozen else (cls,)
-        return types.new_class(cls.__name__, bases, exec_body=lambda body: body.update(ns))  # type: ignore
+        base: Any = cls
+        if params := cls.__type_params__:
+            ns["__type_params__"] = params
+            base = cls[*params]  # ty: ignore[not-subscriptable]
+
+        bases = (base, FrozenBaseModel) if frozen else (base,)
+        return types.new_class(cls.__name__, bases, exec_body=lambda body: body.update(ns))  # ty: ignore[invalid-explicit-return]
 
     return wrapper
 
@@ -133,4 +138,8 @@ def create_event(**data: Unpack[NotificationMessage]) -> BaseModel:
     if cls is None:
         raise ValueError(f"No event class registered for subscription type {sub_type}.")
 
-    return cls(data=data)
+    payload = data["payload"]["event"] if "payload" in data else data["event"]  # type: ignore
+    metadata = data.get("metadata")
+    sub_data = data["payload"]["subscription"] if "payload" in data else data["subscription"]  # type: ignore
+
+    return cls(data=payload)
