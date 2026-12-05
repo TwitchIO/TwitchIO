@@ -49,12 +49,20 @@ __all__ = (
     "UnauthorizedError",
     "WebsocketConnectionError",
     "WebsocketException",
+    "ChatterException",
+    "BroadcasterActionError",
 )
 
 # TODO: Docs...
 
 
 class TwitchIOException(Exception): ...
+
+
+class ChatterException(TwitchIOException): ...
+
+
+class BroadcasterActionError(ChatterException): ...
 
 
 # HTTP
