@@ -224,9 +224,12 @@ class ManagedClient(Client):
         self._conduit_id: str = conduit_id
         self._conduit: Conduit = DEFERRED
 
+    async def post_setup(self) -> None: ...
+
     async def _setup(self) -> None:
         await super()._setup()
         await self._setup_flow()
+        await self.post_setup()
 
     async def _setup_flow(self) -> None:
         conduit: Conduit | None = None
