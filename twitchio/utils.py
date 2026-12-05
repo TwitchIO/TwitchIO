@@ -30,7 +30,7 @@ import sys
 from typing import Any
 
 
-__all__ = ("DEFERRED", "JSON_LOADS", "MISSING", "ColorFormatter", "ColourFormatter", "setup_logging", "INCOMPLETE")
+__all__ = ("DEFERRED", "INCOMPLETE", "JSON_LOADS", "MISSING", "ColorFormatter", "ColourFormatter", "setup_logging")
 
 
 try:

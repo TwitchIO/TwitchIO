@@ -21,10 +21,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
-from collections.abc import Sequence
-from typing import Any, Literal, NotRequired, TypedDict
+from typing import TYPE_CHECKING, Any, Literal, NotRequired, TypedDict
+lazy from collections.abc import Sequence
 
-from .eventsub import ShardStatus, ShardUpdateTransport
+
+if TYPE_CHECKING:
+    from .eventsub import ShardStatus, ShardUpdateTransport
 
 
 # ---- OAuth ----

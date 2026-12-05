@@ -21,11 +21,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
-from typing import Required, TypedDict
+from typing import TYPE_CHECKING, Required, TypedDict
 
-from aiohttp import ClientSession, TCPConnector
+lazy from ..tokens import TokenManagerProtocol
 
-from ..tokens import TokenManagerProtocol
+
+if TYPE_CHECKING:
+    from aiohttp import ClientSession, TCPConnector
 
 
 # TODO: Discuss names of options...

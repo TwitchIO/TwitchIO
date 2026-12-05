@@ -22,20 +22,23 @@ SOFTWARE.
 """
 
 from __future__ import annotations
-from twitchio import eventsub
 
-from collections.abc import Collection, Mapping
-from typing import Self, TYPE_CHECKING, Any, Unpack
 import urllib.parse
+from typing import TYPE_CHECKING, Any, Self, Unpack
+
+from twitchio import eventsub
 
 from ..utils import MISSING
 
+
 if TYPE_CHECKING:
+    from collections.abc import Collection, Mapping
+
     from ..eventsub.subscriptions import Subscription
     from ..types_.eventsub import ScopesT
 
 
-__all__ = ("Scopes", "Intent")
+__all__ = ("Intent", "Scopes")
 
 
 class Scopes:

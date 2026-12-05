@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple, Self, Unpack
 
 from ..exceptions import HTTPException
 from .base import BaseModel, IdentifiableBaseModel, model_transform
-from ..utils import INCOMPLETE
+lazy from ..utils import INCOMPLETE
 
 
 if TYPE_CHECKING:

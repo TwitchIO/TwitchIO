@@ -41,7 +41,7 @@ from twitchio import __version__
 from ..exceptions import *
 from ..models import *
 from ..models.base import BaseModel
-from ..utils import JSON_LOADS, MISSING, INCOMPLETE
+from ..utils import INCOMPLETE, JSON_LOADS, MISSING
 from .routes import RequestManager, Route
 
 

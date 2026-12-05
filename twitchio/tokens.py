@@ -24,10 +24,10 @@ SOFTWARE.
 import asyncio
 import copy
 import pathlib
-from collections.abc import MutableMapping
 from typing import Any, NotRequired, Protocol, TypedDict
+lazy from collections.abc import MutableMapping
 
-from .utils import JSON_DUMPS, JSON_LOADS, INCOMPLETE
+from .utils import INCOMPLETE, JSON_DUMPS, JSON_LOADS
 
 
 class TokenDictT(TypedDict):

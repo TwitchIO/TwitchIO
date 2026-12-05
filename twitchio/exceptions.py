@@ -34,6 +34,8 @@ if TYPE_CHECKING:
 
 __all__ = (
     "BadRequestError",
+    "BroadcasterActionError",
+    "ChatterException",
     "ForbiddenError",
     "HTTPException",
     "MissingCLIParamError",
@@ -49,8 +51,6 @@ __all__ = (
     "UnauthorizedError",
     "WebsocketConnectionError",
     "WebsocketException",
-    "ChatterException",
-    "BroadcasterActionError",
 )
 
 # TODO: Docs...

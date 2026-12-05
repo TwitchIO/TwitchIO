@@ -21,15 +21,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
-from typing import Unpack
+from typing import TYPE_CHECKING, Unpack
 
-from ..types_.responses import (
-    OAuthAuthFlowResponseT,
-    OAuthClientCredentialsResponseT,
-    OAuthRefreshResponseT,
-    OAuthValidateResponseT,
-)
 from .base import BaseModel, model_transform
+
+
+if TYPE_CHECKING:
+    from ..types_.responses import (
+        OAuthAuthFlowResponseT,
+        OAuthClientCredentialsResponseT,
+        OAuthRefreshResponseT,
+        OAuthValidateResponseT,
+    )
 
 
 __all__ = ("OAuthAuthFlowPayload", "OAuthClientCredentialsPayload", "OAuthRefreshPayload", "OAuthValidatePayload")

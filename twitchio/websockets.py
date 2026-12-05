@@ -44,7 +44,7 @@ from picows import (
 from .backoff import Backoff
 from .enums import TwitchWSCloseCode
 from .exceptions import WebsocketConnectionError, WebsocketException
-from .utils import JSON_LOADS, MISSING, INCOMPLETE
+from .utils import INCOMPLETE, JSON_LOADS, MISSING
 
 
 if TYPE_CHECKING:
