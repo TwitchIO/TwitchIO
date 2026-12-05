@@ -21,7 +21,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
-from typing import TYPE_CHECKING, Never
+from typing import TYPE_CHECKING, Never, override
 
 from ..exceptions import BroadcasterActionError
 from ..utils import INCOMPLETE, MISSING
@@ -354,42 +354,55 @@ class BroadcasterChatter(Chatter):
     __slots__ = ()
     __id_kind__ = "User"
 
+    @override
     async def ban(self) -> Never:
         raise BroadcasterActionError
 
+    @override
     async def unban(self) -> Never:
         raise BroadcasterActionError
 
+    @override
     async def timeout(self) -> Never:
         raise BroadcasterActionError
 
+    @override
     async def warn(self) -> Never:
         raise BroadcasterActionError
 
+    @override
     async def grant_vip(self) -> Never:
         raise BroadcasterActionError
 
+    @override
     async def revoke_vip(self) -> Never:
         raise BroadcasterActionError
 
+    @override
     async def grant_moderator(self) -> Never:
         raise BroadcasterActionError
 
+    @override
     async def revoke_moderator(self) -> Never:
         raise BroadcasterActionError
 
+    @override
     async def mark_suspicious(self) -> Never:
         raise BroadcasterActionError
 
+    @override
     async def unmark_suspicious(self) -> Never:
         raise BroadcasterActionError
 
+    @override
     async def shoutout(self) -> Never:
         raise BroadcasterActionError
 
+    @override
     async def raid(self) -> Never:
         raise BroadcasterActionError
 
+    @override
     async def invite_guest_star(self) -> Never:
         raise BroadcasterActionError
 
@@ -423,8 +436,10 @@ class BroadcasterChatter(Chatter):
     async def disable_shield_mode(self) -> INCOMPLETE: ...
 
     # Polls / Predictions
+    @override
     async def end_poll(self) -> INCOMPLETE: ...
 
+    @override
     async def end_prediction(self) -> INCOMPLETE: ...
 
     async def lock_prediction(self) -> INCOMPLETE: ...

@@ -29,7 +29,7 @@ import dataclasses
 import logging
 import time
 import urllib.parse
-from typing import TYPE_CHECKING, Any, ClassVar, Unpack
+from typing import TYPE_CHECKING, Any, ClassVar, Unpack, override
 
 from ..enums import TokenIdentity
 from ..exceptions import *
@@ -141,9 +141,11 @@ class Route:
         self.max_pages: int | None = max_pages
         self.max_results: int | None = max_results
 
+    @override
     def __str__(self) -> str:
         return str(self._url)
 
+    @override
     def __repr__(self) -> str:
         return f"Route<{self.method}[{self.base_url}]>"
 
@@ -277,7 +279,7 @@ class Ratelimiter:
             return
 
         limit = self._as_float(headers, "Ratelimit-Limit")
-        if limit and limit > 0 and limit != self._capacity:
+        if limit is not None and limit > 0 and limit != self._capacity:
             self._capacity = limit
             self._rate = limit / self._per
 
@@ -318,6 +320,7 @@ class TokenContainer:
     identity: TokenIdentity = TokenIdentity.user
     user_id: str | None = None
 
+    @override
     def __str__(self) -> str:
         return self.token
 
@@ -379,7 +382,7 @@ class RequestManager:
             await self._token_manager.save()
 
     async def fetch_app_token(self) -> None:
-        if not self._client._client_secret or self._app_token.identity is TokenIdentity.dcf:
+        if not self._client._client_secret or self._app_token.identity is TokenIdentity.dcf:  # ty: ignore[truthiness-test-of-none-union]
             return
 
         LOGGER.debug("Setting Client Credentials via %s.", type(self).__name__)
@@ -438,13 +441,13 @@ class RequestManager:
     async def handle_ratelimits(self, route: Route, /, *, resp: ClientResponse) -> bool: ...
 
     async def handle_auth_error(self, route: Route, /) -> bool:
-        if not route.token or not route.token.refresh:
+        if not route.token or not route.token.refresh:  # ty: ignore[truthiness-test-of-none-union]
             return False
 
         if route.token.identity == "app":
             return False
 
-        if not self._client._client_secret:
+        if not self._client._client_secret:  # ty: ignore[truthiness-test-of-none-union]
             return False  # TODO
 
         resp = await self._client._oauth_refresh(
@@ -468,7 +471,7 @@ class RequestManager:
         token: str | None = headers.get("Authorization")
         no_app = route.no_app
 
-        if route.token_for and not token:
+        if route.token_for and not token:  # ty: ignore[truthiness-test-of-none-union]
             container = self._tokens.get(route.token_for, self._app_token)
 
         elif no_app or self._prefers_user:

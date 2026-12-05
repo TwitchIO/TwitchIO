@@ -72,7 +72,7 @@ class Backoff:
             self._retries = 0
             self._last_wait = 0
 
-        if self._maximum_tries and self._retries >= self._maximum_tries:
+        if self._maximum_tries is not None and self._retries >= self._maximum_tries:
             self._retries = 0
             self._last_wait = 0
 

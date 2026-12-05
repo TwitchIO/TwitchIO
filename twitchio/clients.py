@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import TYPE_CHECKING, Any, Self, Unpack
+from typing import TYPE_CHECKING, Any, Self, Unpack, override
 
 from .caches import BoundedCache
 from .dispatcher import EventDispatcher
@@ -58,7 +58,7 @@ class Client:
         self._client_secret: str | None = options.get("client_secret")
         self._dcf: bool = options.get("dcf", False)
 
-        if not self._dcf and not self._client_secret:
+        if not self._dcf and not self._client_secret:  # ty: ignore[truthiness-test-of-none-union]
             raise RuntimeError("Client must use a 'client_secret' when not set to 'dcf'.")
 
         session = options.get("session", MISSING)
@@ -97,6 +97,7 @@ class Client:
     def http(self) -> HTTPClient:
         return self._http
 
+    @override
     def __repr__(self) -> str:
         return "Client()"
 
@@ -216,7 +217,7 @@ class ManagedClient(Client):
         subscriptions: Sequence[Subscription[Any]] = MISSING,
         **options: Unpack[ClientOptionsT],
     ) -> None:
-        if options.get("dcf"):
+        if options.get("dcf") is True:
             raise RuntimeError("The 'dcf' option is not supported by ManagedClient.")
 
         super().__init__(**options)
@@ -226,6 +227,7 @@ class ManagedClient(Client):
 
     async def post_setup(self) -> None: ...
 
+    @override
     async def _setup(self) -> None:
         await super()._setup()
         await self._setup_flow()

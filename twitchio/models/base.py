@@ -24,7 +24,7 @@ SOFTWARE.
 from __future__ import annotations
 
 import types
-from typing import TYPE_CHECKING, Any, ClassVar, Protocol, Self, TypeVar, Unpack
+from typing import TYPE_CHECKING, Any, ClassVar, Protocol, TypeVar, Unpack, override
 
 from ..enums import SubscriptionType
 from ..utils import DEFERRED, MISSING
@@ -58,7 +58,10 @@ class Identifiable(Protocol):
 
     if TYPE_CHECKING:
 
+        @override
         def __hash__(self) -> int: ...
+
+        @override
         def __eq__(self, other: object, /) -> bool: ...
 
 
@@ -91,12 +94,14 @@ class IdentifiableBaseModel(BaseModel):
 class FrozenBaseModel(BaseModel):
     __slots__ = ()
 
+    @override
     def __setattr__(self, name: str, value: Any) -> None:
         if hasattr(self, name):
             raise TypeError(f"Cannot mutate attribute '{name}' of frozen {type(self).__name__}.")
 
         object.__setattr__(self, name, value)
 
+    @override
     def __delattr__(self, name: str) -> None:
         raise TypeError(f"Cannot mutate attribute '{name}' of frozen {type(self).__name__}")
 
@@ -139,7 +144,7 @@ def create_event(**data: Unpack[NotificationMessage]) -> BaseModel:
         raise ValueError(f"No event class registered for subscription type {sub_type}.")
 
     payload = data["payload"]["event"] if "payload" in data else data["event"]  # type: ignore
-    metadata = data.get("metadata")
-    sub_data = data["payload"]["subscription"] if "payload" in data else data["subscription"]  # type: ignore
+    data.get("metadata")
+    data["payload"]["subscription"] if "payload" in data else data["subscription"]  # type: ignore
 
     return cls(data=payload)

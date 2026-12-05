@@ -24,10 +24,10 @@ SOFTWARE.
 import asyncio
 import copy
 import pathlib
-from collections.abc import MutableMapping
-from typing import Any, NotRequired, Protocol, TypedDict
+from typing import Any, NotRequired, Protocol, TypedDict, override
+lazy from collections.abc import MutableMapping
 
-from .utils import JSON_DUMPS, JSON_LOADS, INCOMPLETE
+from .utils import INCOMPLETE, JSON_DUMPS, JSON_LOADS
 
 
 class TokenDictT(TypedDict):
@@ -58,6 +58,7 @@ class BaseTokenManager(TokenManagerProtocol):
         self.tokens: MutableMapping[str, TokenDictT] = {}
         self.validate_on_start = validate_on_start
 
+    @override
     async def save(self, *, override: bool = True) -> None:
         tokens = copy.deepcopy(self.tokens)
         cwd = pathlib.Path.cwd()
@@ -72,6 +73,7 @@ class BaseTokenManager(TokenManagerProtocol):
 
             fp.chmod(0o600)
 
+    @override
     async def load(self) -> None:
         cwd = pathlib.Path.cwd()
 
@@ -83,6 +85,7 @@ class BaseTokenManager(TokenManagerProtocol):
             with fp.open("r", encoding="utf-8") as f:
                 self.tokens.update(JSON_LOADS(f.read()))
 
+    @override
     async def add(self, data: Any, *, user_id: str) -> None:
         new: TokenDictT = {
             "user_id": user_id,
@@ -92,8 +95,10 @@ class BaseTokenManager(TokenManagerProtocol):
         }
         self.tokens[user_id] = new
 
+    @override
     async def remove(self, user: str) -> None:
         self.tokens.pop(user, None)
 
+    @override
     def get(self, user: str) -> TokenDictT | None:
         return self.tokens.get(user)

@@ -24,7 +24,7 @@ DEALINGS IN THE SOFTWARE.
 
 from collections import OrderedDict
 from collections.abc import Hashable, Iterator
-from typing import overload
+from typing import overload, override
 
 
 class BoundedCache[K: Hashable, V]:
@@ -55,6 +55,7 @@ class BoundedCache[K: Hashable, V]:
     def __iter__(self) -> Iterator[K]:
         return iter(self._data)
 
+    @override
     def __repr__(self) -> str:
         return f"{type(self).__name__}(len={len(self)}, maxlen={self._maxlen})"
 

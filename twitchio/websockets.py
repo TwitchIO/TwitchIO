@@ -30,7 +30,7 @@ import time
 from collections import defaultdict
 from collections.abc import Callable, Coroutine, Mapping
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Self, cast
+from typing import TYPE_CHECKING, Any, Self, cast, override
 
 from picows import (
     WSCloseCode,
@@ -44,7 +44,7 @@ from picows import (
 from .backoff import Backoff
 from .enums import TwitchWSCloseCode
 from .exceptions import WebsocketConnectionError, WebsocketException
-from .utils import JSON_LOADS, MISSING, INCOMPLETE
+from .utils import INCOMPLETE, JSON_LOADS, MISSING
 
 
 if TYPE_CHECKING:
@@ -229,14 +229,14 @@ class WebsocketManager:
         LOGGER.debug("%r has successfully resumed.", socket)
 
     async def reconnect_socket(self, socket: Websocket, *, soft: bool = False) -> None:
-        if not socket.session_id:
+        if socket.session_id is None:
             return
 
         retries = SOFT_RETRIES if soft else float("inf")
         self._sockets.pop(socket.session_id, None)
         await socket.close()
 
-        if socket._shard_id and socket._conduit_id:
+        if socket._shard_id is not None and socket._conduit_id is not None:
             self._disconnected.add(socket)
 
         while True:
@@ -282,7 +282,7 @@ class WebsocketManager:
             await ws.close()
             raise WebsocketConnectionError("Websocket timed out waiting for Twitch welcome payload.") from e
 
-        assert ws.session_id
+        assert ws.session_id is not None
         self._sockets[ws.session_id] = ws
 
         return ws
@@ -415,13 +415,14 @@ class WebsocketFrame(WSListener):
     def __init__(self, socket: Websocket) -> None:
         super().__init__()
 
-        self._socket = socket
+        self._socket: Websocket = socket
         self._close_code: WSCloseCode | None = None
         self._close_reason: str | None = None
         self._close_expected: bool = False
         self._stop_reading: bool = False
         self._messages: asyncio.Queue[tuple[float, Any]] = asyncio.Queue()
 
+    @override
     def on_ws_frame(self, transport: WSTransport, frame: WSFrame) -> None:
         if self._stop_reading:
             return
@@ -488,6 +489,7 @@ class Websocket:
         self._opened = asyncio.Event()
         self._opened.set()
 
+    @override
     def __repr__(self) -> str:
         name = "ConduitSocket" if self._shard_id is not None else "Websocket"
         return f"{name}(session_id={self._session_id}, shard_id={self._shard_id})"

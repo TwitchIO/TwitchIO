@@ -22,20 +22,23 @@ SOFTWARE.
 """
 
 from __future__ import annotations
-from twitchio import eventsub
 
-from collections.abc import Collection, Mapping
-from typing import Self, TYPE_CHECKING, Any, Unpack
 import urllib.parse
+from typing import TYPE_CHECKING, Any, Self, Unpack, override
+
+from twitchio import eventsub
 
 from ..utils import MISSING
 
+
 if TYPE_CHECKING:
+    from collections.abc import Collection, Mapping
+
     from ..eventsub.subscriptions import Subscription
     from ..types_.eventsub import ScopesT
 
 
-__all__ = ("Scopes", "Intent")
+__all__ = ("Intent", "Scopes")
 
 
 class Scopes:
@@ -120,6 +123,7 @@ class Scopes:
     chat_edit: bool = False
     chat_read: bool = False
 
+    @override
     def __setattr__(self, name: str, value: bool) -> None:
         attr = getattr(type(self), name, MISSING)
 
@@ -133,6 +137,7 @@ class Scopes:
 
     def __init__(self, **kwargs: Unpack[ScopesT]) -> None: ...
 
+    @override
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Scopes):
             return NotImplemented

@@ -41,7 +41,7 @@ from twitchio import __version__
 from ..exceptions import *
 from ..models import *
 from ..models.base import BaseModel
-from ..utils import JSON_LOADS, MISSING, INCOMPLETE
+from ..utils import INCOMPLETE, JSON_LOADS, MISSING
 from .routes import RequestManager, Route
 
 
@@ -163,7 +163,7 @@ class HTTPClient:
             method = route.method
             url = route.url
 
-            LOGGER.debug("%s request: %r.", "Attempting" if not failed else "Re-attempting", route)
+            LOGGER.debug("%s request: %r.", "Attempting" if not failed else "Re-attempting", route)  # ty: ignore[truthiness-test-of-none-union]
 
             try:
                 async with self.__session.request(method, url, headers=route.headers, json=route.json or None) as resp:
@@ -179,7 +179,7 @@ class HTTPClient:
                     if 200 <= status < 300:
                         return data
 
-                    if failed:
+                    if failed:  # ty: ignore[truthiness-test-of-none-union]
                         if failed != status:
                             raise HTTPException(route=route, status=status) from HTTPException(route=route, status=failed)
 

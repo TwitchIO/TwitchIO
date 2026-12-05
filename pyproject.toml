@@ -116,6 +116,7 @@ exclude = [
 ]
 
 [tool.ty.rules]
+all = "error"
 missing-type-argument = "error"              # reportMissingTypeArgument
 possibly-unresolved-reference = "error"      # reportPossiblyUnbound
 possibly-missing-attribute = "error"
@@ -123,6 +124,8 @@ possibly-missing-import = "error"
 dynamic-function-decorator-return = "error"  # reportUntypedFunctionDecorator
 redundant-condition-strict = "warn"          # reportUnnecessaryComparison (stricter cases)
 invalid-implicit-return-in-function-with-stub-body = "ignore"
+unsound-assignment = "ignore"
+unsound-return = "ignore"
 
 [tool.ty.terminal]
 error-on-warning = true

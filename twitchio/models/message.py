@@ -25,8 +25,7 @@ from typing import TYPE_CHECKING
 
 from ..enums import SubscriptionType
 from .base import IdentifiableBaseModel, model_transform
-from ..utils import INCOMPLETE
-from .user import Chatter, PartialUser, BroadcasterChatter
+from .user import BroadcasterChatter, Chatter, PartialUser
 
 
 if TYPE_CHECKING:
@@ -41,10 +40,10 @@ def clean_message(text: str, /, *, mentioned: str | None = None) -> str:
 
     Keep in mind this only strips the first mention (E.g. a reply) when there is a reply payload.
     """
-    text = text.removeprefix(f"\u0001ACTION").lstrip(" ")
+    text = text.removeprefix("\u0001ACTION").lstrip(" ")
     text = text.rstrip(" ").removesuffix("\u0001")
 
-    if mentioned:
+    if mentioned:  # ty: ignore[truthiness-test-of-none-union]
         text = text.removeprefix(f"@{mentioned} ")
 
     return text
@@ -53,7 +52,7 @@ def clean_message(text: str, /, *, mentioned: str | None = None) -> str:
 @model_transform()
 class PartialMessage[BroadcasterT: PartialUser = PartialUser](IdentifiableBaseModel):
     __id_kind__ = "Message"
-    __slots__ = ("id", "broadcaster", "text", "clean_text")
+    __slots__ = ("broadcaster", "clean_text", "id", "text")
 
     def __init__(self, *, id: str, broadcaster: BroadcasterT | str, text: str) -> None:
         self.broadcaster: BroadcasterT = broadcaster if isinstance(broadcaster, PartialUser) else PartialUser(id=broadcaster)  # type: ignore
@@ -67,7 +66,7 @@ class Message(PartialMessage[BroadcasterChatter]):
     __subscription_type__ = SubscriptionType.ChannelChatMessage
     __event_name__ = "message"
     __id_kind__ = "Message"
-    __slots__ = ("_data", "chatter", "type", "channel")
+    __slots__ = ("_data", "channel", "chatter", "type")
 
     def __init__(self, data: ChannelChatMessageEvent) -> None:
         # attribute order is fairly important in this class (hence the weird middle super call)...

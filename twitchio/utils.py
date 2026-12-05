@@ -27,10 +27,10 @@ import logging
 import os
 import pathlib
 import sys
-from typing import Any
+from typing import Any, override
 
 
-__all__ = ("DEFERRED", "JSON_LOADS", "MISSING", "ColorFormatter", "ColourFormatter", "setup_logging", "INCOMPLETE")
+__all__ = ("DEFERRED", "INCOMPLETE", "JSON_LOADS", "MISSING", "ColorFormatter", "ColourFormatter", "setup_logging")
 
 
 try:
@@ -49,15 +49,18 @@ PY_314: bool = sys.version_info >= (3, 14)
 class _Sentinel:
     __slots__ = ()
 
+    @override
     def __eq__(self, other: Any) -> bool:
         return False
 
     def __bool__(self) -> bool:
         return False
 
+    @override
     def __hash__(self) -> int:
         return 0
 
+    @override
     def __repr__(self) -> str:
         return "..."
 
@@ -143,14 +146,15 @@ class ColourFormatter(logging.Formatter):
             for level, colour in self._colours.items()
         }
 
+    @override
     def format(self, record: logging.LogRecord) -> str:
         formatter: logging.Formatter | None = self._FORMATS.get(record.levelno, None)
         if formatter is None:
             formatter = self._FORMATS[logging.DEBUG]
 
         # Override the traceback to always print in red
-        if record.exc_info:
-            text = formatter.formatException(record.exc_info)
+        if record.exc_info is not None:
+            text = formatter.formatException(record.exc_info)  # ty: ignore[invalid-argument-type]
             record.exc_text = f"\x1b[31m{text}\x1b[0m"
 
         output = formatter.format(record)

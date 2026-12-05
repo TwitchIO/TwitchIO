@@ -23,11 +23,11 @@ SOFTWARE.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, NamedTuple, Self, Unpack
+from typing import TYPE_CHECKING, Any, NamedTuple, Self, Unpack, override
 
 from ..exceptions import HTTPException
 from .base import BaseModel, IdentifiableBaseModel, model_transform
-from ..utils import INCOMPLETE
+lazy from ..utils import INCOMPLETE
 
 
 if TYPE_CHECKING:
@@ -65,6 +65,7 @@ class Conduit(IdentifiableBaseModel):
         self.id: str = data["id"]
         self._shard_count: int = data["shard_count"]
 
+    @override
     def __repr__(self) -> str:
         return f"Conduit(id={self.id}, shard_count={self._shard_count})"
 
