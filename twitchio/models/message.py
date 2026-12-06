@@ -24,7 +24,6 @@ SOFTWARE.
 from typing import TYPE_CHECKING
 
 from ..enums import SubscriptionType
-from ..utils import INCOMPLETE
 from .base import IdentifiableBaseModel, model_transform
 from .user import BroadcasterChatter, Chatter, PartialUser
 

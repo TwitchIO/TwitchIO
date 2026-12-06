@@ -24,7 +24,7 @@ SOFTWARE.
 from __future__ import annotations
 
 import types
-from typing import TYPE_CHECKING, Any, ClassVar, Protocol, Self, TypeVar, Unpack
+from typing import TYPE_CHECKING, Any, ClassVar, Protocol, TypeVar, Unpack
 
 from ..enums import SubscriptionType
 from ..utils import DEFERRED, MISSING
@@ -66,8 +66,8 @@ class BaseModel:
     __slots__ = ()
     __http: ClassVar[HTTPClient]
     __event_registry__: ClassVar[dict[SubscriptionType, type]] = {}
-    __subscription_type__: ClassVar[SubscriptionType] = DEFERRED
-    __event_name__: ClassVar[str] = DEFERRED
+    __subscription_type__: ClassVar[SubscriptionType | DEFERRED] = DEFERRED
+    __event_name__: ClassVar[str | DEFERRED] = DEFERRED
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
@@ -139,7 +139,7 @@ def create_event(**data: Unpack[NotificationMessage]) -> BaseModel:
         raise ValueError(f"No event class registered for subscription type {sub_type}.")
 
     payload = data["payload"]["event"] if "payload" in data else data["event"]  # type: ignore
-    metadata = data.get("metadata")
-    sub_data = data["payload"]["subscription"] if "payload" in data else data["subscription"]  # type: ignore
+    data.get("metadata")
+    data["payload"]["subscription"] if "payload" in data else data["subscription"]  # type: ignore
 
     return cls(data=payload)

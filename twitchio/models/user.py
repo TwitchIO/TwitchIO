@@ -36,7 +36,13 @@ class PartialUser(IdentifiableBaseModel):
     __slots__ = ("display_name", "id", "login")
     __id_kind__ = "User"
 
-    def __init__(self, id: str, login: str = MISSING, name: str = MISSING, display_name: str = MISSING) -> None:
+    def __init__(
+        self,
+        id: str,
+        login: str | MISSING = MISSING,
+        name: str | MISSING = MISSING,
+        display_name: str | MISSING = MISSING,
+    ) -> None:
         self.id = id
         self.login = login if login is not MISSING else name
         self.display_name = display_name
