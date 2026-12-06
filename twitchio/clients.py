@@ -225,6 +225,10 @@ class ManagedClient(Client):
         self._conduit_id: str | MISSING = conduit_id
         self._conduit: Conduit | DEFERRED = DEFERRED
 
+    @property
+    def conduit(self) -> Conduit | None:
+        return self._conduit if self._conduit is not DEFERRED else None
+
     async def post_setup(self) -> None: ...
 
     @override
