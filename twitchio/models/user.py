@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Never, override
 from ..exceptions import BroadcasterActionError
 from ..utils import INCOMPLETE, MISSING
 from .base import IdentifiableBaseModel, model_transform
+lazy from ..types_.eventsub import ChannelChatMessageEvent
 
 
 if TYPE_CHECKING:
@@ -313,7 +314,11 @@ class Chatter(PartialUser):
 
     def __init__(self, *, payload: Message) -> None:
         raw = payload._data
-        super().__init__(id=raw["chatter_user_id"], login=raw["chatter_user_login"], display_name=raw["chatter_user_name"])
+        id_, login, name = self._identify(raw)
+        super().__init__(id=id_, login=login, display_name=name)
+
+    def _identify(self, raw: ChannelChatMessageEvent) -> tuple[str, str, str]:
+        return raw["chatter_user_id"], raw["chatter_user_login"], raw["chatter_user_name"]
 
     # Moderation
     async def ban(self) -> INCOMPLETE: ...
@@ -359,6 +364,10 @@ class Chatter(PartialUser):
 class BroadcasterChatter(Chatter):
     __slots__ = ()
     __id_kind__ = "User"
+
+    @override
+    def _identify(self, raw: ChannelChatMessageEvent) -> tuple[str, str, str]:
+        return raw["broadcaster_user_id"], raw["broadcaster_user_login"], raw["broadcaster_user_name"]
 
     @override
     async def ban(self) -> Never:
