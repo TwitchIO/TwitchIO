@@ -34,7 +34,8 @@ from typing import (
     get_args,
     get_origin,
     get_type_hints,
-    is_typeddict, override,
+    is_typeddict,
+    override,
 )
 
 from ..enums import SubscriptionType

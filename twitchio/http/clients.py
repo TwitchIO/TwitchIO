@@ -109,7 +109,7 @@ class HTTPClient:
         if self._has_setup:
             return
 
-        if self.__session:
+        if self.__session is not MISSING:
             session = self.__session
         else:
             conn = self.__connector if self.__connector is not MISSING else aiohttp.TCPConnector(ttl_dns_cache=300, limit=0)
