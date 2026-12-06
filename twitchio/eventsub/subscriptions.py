@@ -34,7 +34,7 @@ from typing import (
     get_args,
     get_origin,
     get_type_hints,
-    is_typeddict,
+    is_typeddict, override,
 )
 
 from ..enums import SubscriptionType
@@ -235,12 +235,14 @@ class Subscription[T](_BaseSubscription[T]):
     def __init__(self, *, condition: T, type: SubscriptionType, version: str) -> None:
         super().__init__(condition=condition, type=type, version=version)
 
+    @override
     def __eq__(self, other: Any) -> bool:
         if not isinstance(other, Subscription):
             return NotImplemented
 
         return self.type == other.type and self.version == other.version and self.condition == other.condition
 
+    @override
     def __hash__(self) -> int:
         return hash((self.type, self.version, frozenset(self.condition.items())))  # type: ignore # Reason: Subscription Generic is always AnyCondition
 
