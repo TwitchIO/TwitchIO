@@ -187,6 +187,39 @@ class Scopes:
 
         return data
 
+    @classmethod
+    def from_url(cls, url: str) -> Scopes:
+        self = cls()
+
+        if not url.startswith("http") and "?" not in url:
+            for prefix in ("scopes=", "scope="):
+                url = url.removeprefix(prefix)
+
+            url = f"http://localhost:4343?scopes={url}"
+
+        qs = urllib.parse.urlparse(url).query
+        parsed = urllib.parse.parse_qs(qs)
+        scopes: list[str] = []
+
+        for key in ("scope", "scopes"):
+            for s in parsed.get(key, []):
+                scopes.extend(s.split())
+
+        for scope in scopes:
+            if scope == "openid":
+                continue
+
+            name: str = scope.replace(":", "_")
+            if hasattr(self, name):
+                setattr(self, name, True)
+
+        return self
+
+    def as_url(self) -> str: ...
+
+    @classmethod
+    def from_list(self) -> None: ...
+
 
 class Intent:
     def __init__(self, *, use_app_token: bool = True) -> None:
