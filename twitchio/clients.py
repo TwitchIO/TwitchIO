@@ -70,7 +70,7 @@ class Client:
             if message_cache <= 0:
                 raise ValueError("'message_cache_size' parameter must be greater than 0.")
 
-            self._message_cache: BoundedCache[str, Message] = BoundedCache(maxlen=message_cache)
+            self._message_cache: BoundedCache[str, Message] | MISSING = BoundedCache(maxlen=message_cache)
         else:
             self._message_cache = MISSING
 
@@ -165,10 +165,10 @@ class Client:
         subscription: Subscription[Any],
         *,
         transport: TransportMethod,
-        session_id: str = MISSING,
-        conduit_id: str = MISSING,
-        callback: str = MISSING,
-        secret: str = MISSING,
+        session_id: str | MISSING = MISSING,
+        conduit_id: str | MISSING = MISSING,
+        callback: str | MISSING = MISSING,
+        secret: str | MISSING = MISSING,
     ) -> SubscriptionResponseT:
         if transport is TransportMethod.WEBSOCKET:
             extras = {"session_id": session_id}
@@ -213,17 +213,17 @@ class Client:
 class ManagedClient(Client):
     def __init__(
         self,
-        conduit_id: str = MISSING,
-        subscriptions: Sequence[Subscription[Any]] = MISSING,
+        conduit_id: str | MISSING = MISSING,
+        subscriptions: Sequence[Subscription[Any]] | MISSING = MISSING,
         **options: Unpack[ClientOptionsT],
     ) -> None:
         if options.get("dcf") is True:
             raise RuntimeError("The 'dcf' option is not supported by ManagedClient.")
 
         super().__init__(**options)
-        self._subscriptions: Sequence[Subscription[Any]] = subscriptions
-        self._conduit_id: str = conduit_id
-        self._conduit: Conduit = DEFERRED
+        self._subscriptions: Sequence[Subscription[Any]] | MISSING = subscriptions
+        self._conduit_id: str | MISSING = conduit_id
+        self._conduit: Conduit | DEFERRED = DEFERRED
 
     async def post_setup(self) -> None: ...
 
@@ -260,6 +260,9 @@ class ManagedClient(Client):
         LOGGER.info("Successfully set up conduit: '%s'.", conduit.id)
 
     async def _subscription_flow(self) -> None:
+        if self._conduit is DEFERRED:
+            raise RuntimeError(f"Missing Conduit on {self.__class__.__name__!r}. Conduit has not been set yet.")
+
         LOGGER.debug("Starting subscription flow for conduit: '%s'.", self._conduit.id)
         current: list[Subscription[AnyCondition]] = []
 

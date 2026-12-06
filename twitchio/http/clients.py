@@ -79,14 +79,14 @@ class HTTPClient:
     def __init__(
         self,
         *,
-        session: aiohttp.ClientSession = MISSING,
-        connector: aiohttp.TCPConnector = MISSING,
+        session: aiohttp.ClientSession | MISSING = MISSING,
+        connector: aiohttp.TCPConnector | MISSING = MISSING,
         client_id: str,
         client_secret: str | None,
-        app_token: str = MISSING,
+        app_token: str | MISSING = MISSING,
         is_dcf: bool = False,
         prefers_user: bool = False,
-        token_manager: TokenManagerProtocol = MISSING,
+        token_manager: TokenManagerProtocol | MISSING = MISSING,
     ) -> None:
         self.__session = session
         self.__connector = connector
@@ -127,7 +127,7 @@ class HTTPClient:
             LOGGER.debug("Completed setup for %s.", type(self).__qualname__)
 
     def cleanup(self) -> None:
-        if not self._user_session and self.__session.closed:
+        if not self._user_session and self.__session is not MISSING and self.__session.closed:
             self.__session = MISSING
 
         self._has_setup = False
@@ -135,7 +135,7 @@ class HTTPClient:
     async def close(self) -> None:
         LOGGER.debug("Gracefully closing %s.", type(self).__name__)
 
-        if not self._user_session:
+        if not self._user_session and self.__session is not MISSING:
             await self.__session.close()
 
         await self._manager.close()
@@ -154,6 +154,8 @@ class HTTPClient:
         return text
 
     async def request(self, route: Route) -> Any:
+        assert self.__session is not MISSING
+
         failed: int | None = None
         container = self._manager.update_route(route, extras=self.headers) or self._manager._app_token
         limiter = container.bucket
@@ -302,7 +304,7 @@ class HTTPClient:
 
         return secrets.token_urlsafe(size)
 
-    def _pkce_code_challenge(self, *, state: str = MISSING) -> PKCEData:
+    def _pkce_code_challenge(self, *, state: str | MISSING = MISSING) -> PKCEData:
         verifier = self._pkce_code_verifier()
         state = state if state is not MISSING else self._pkce_code_verifier()
 

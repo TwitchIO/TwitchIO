@@ -69,8 +69,8 @@ class BaseModel:
     __slots__ = ()
     __http: ClassVar[HTTPClient]
     __event_registry__: ClassVar[dict[SubscriptionType, type]] = {}
-    __subscription_type__: ClassVar[SubscriptionType] = DEFERRED
-    __event_name__: ClassVar[str] = DEFERRED
+    __subscription_type__: ClassVar[SubscriptionType | DEFERRED] = DEFERRED
+    __event_name__: ClassVar[str | DEFERRED] = DEFERRED
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)

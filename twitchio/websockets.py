@@ -44,7 +44,7 @@ from picows import (
 from .backoff import Backoff
 from .enums import TwitchWSCloseCode
 from .exceptions import WebsocketConnectionError, WebsocketException
-from .utils import INCOMPLETE, JSON_LOADS, MISSING
+from .utils import DEFERRED, INCOMPLETE, JSON_LOADS, MISSING
 
 
 if TYPE_CHECKING:
@@ -267,7 +267,7 @@ class WebsocketManager:
         self,
         *,
         shard_id: int | None = None,
-        url: str = MISSING,
+        url: str | MISSING = MISSING,
         conduit_id: str | None = None,
     ) -> Websocket:
         if self._shutdown:
@@ -325,6 +325,7 @@ class WebsocketManager:
             LOGGER.warning("No model found for notification on %r: %s", socket, data)
             return
 
+        assert model.__event_name__ is not DEFERRED
         self._client.dispatcher.publish(model.__event_name__, payload=model)
 
     async def _dispatch_session_reconnect(self, socket: Websocket, *, data: ReconnectMessage, received_at: float) -> None:
@@ -537,7 +538,7 @@ class Websocket:
     def listener_factory(self) -> WebsocketFrame:
         return WebsocketFrame(self)
 
-    async def open(self, *, uri: str = MISSING, keepalive: int = MIN_KEEP_ALIVE) -> None:
+    async def open(self, *, uri: str | MISSING = MISSING, keepalive: int = MIN_KEEP_ALIVE) -> None:
         """Attempts to connect to Twitch or the provided URI (in case of CLI or Debugging).
 
         Note this does not do any Welcome Session logic and assumes control of the connection only;

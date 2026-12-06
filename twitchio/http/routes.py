@@ -314,7 +314,7 @@ class Ratelimiter:
 @dataclasses.dataclass(slots=True)
 class TokenContainer:
     bucket: Ratelimiter
-    token: str
+    token: str | MISSING
     refresh: str | None = None
     expires: int | None = None
     identity: TokenIdentity = TokenIdentity.user
@@ -322,7 +322,7 @@ class TokenContainer:
 
     @override
     def __str__(self) -> str:
-        return self.token
+        return str(self.token)
 
     def __int__(self) -> int:
         return self.expires if self.expires is not None else -1
@@ -340,7 +340,7 @@ class RequestManager:
         /,
         prefers_user: bool = False,
         is_dcf: bool = False,
-        token_manager: TokenManagerProtocol = MISSING,
+        token_manager: TokenManagerProtocol | MISSING = MISSING,
     ) -> None:
         self._client = client
         self._token_manager = token_manager

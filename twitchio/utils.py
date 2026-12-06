@@ -46,30 +46,11 @@ except ImportError:
 PY_314: bool = sys.version_info >= (3, 14)
 
 
-class _Sentinel:
-    __slots__ = ()
-
-    @override
-    def __eq__(self, other: Any) -> bool:
-        return False
-
-    def __bool__(self) -> bool:
-        return False
-
-    @override
-    def __hash__(self) -> int:
-        return 0
-
-    @override
-    def __repr__(self) -> str:
-        return "..."
-
-
 # Sentinel value indicating a missing value.
-MISSING: Any = _Sentinel()
+MISSING = sentinel("MISSING")
 
 # Sentinel value indicating a deferred assignment.
-DEFERRED: Any = _Sentinel()
+DEFERRED = sentinel("DEFERRED")
 
 # ty doesn't allow "..." as type expressions; INCOMPLETE replaces the "..." placeholder...
 type INCOMPLETE = Any
