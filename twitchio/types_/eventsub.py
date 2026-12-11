@@ -312,7 +312,7 @@ class AutomodMessageHoldV2Event(BroadcasterUserEvent):
     message_id: str
     message: ChatMessageData
     held_at: str
-    reason: Literal["automod", "blocked_term"]
+    reason: Literal["automod", "blocked_term", "blocked_link"]
     blocked_term: AutomodBlockedTerms | None
     automod: AutomodV2Data | None
 

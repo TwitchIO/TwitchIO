@@ -558,17 +558,19 @@ class AutomodMessageHold(_ResponderEvent):
     text: str
         The text content of the message.
     level: int | None
-        The level of severity. Measured between 1 to 4. This is `None` if the V2 endpoint is used and the reason is `blocked_term`.
+        The level of severity. Measured between 1 to 4. This is `None` if the V2 endpoint is used and the reason is `blocked_term` or `blocked_link`.
     category: str | None
-        The category of the message. This is `None` if the V2 endpoint is used and the reason is `blocked_term`.
+        The category of the message. This is `None` if the V2 endpoint is used and the reason is `blocked_term` or `blocked_link`.
     held_at: datetime.datetime
         The datetime of when automod saved the message.
     fragments: list[ChatMessageFragment]
         List of chat message fragments.
-    reason: typing.Literal["automod", "blocked_term"] | None
+    reason: typing.Literal["automod", "blocked_term", "blocked_link"] | None
         The reason for the message being held. This is only populated for the V2 endpoint.
     boundaries: list[Boundary]
         The start and end index of the words caught by automod. This is only populated for the V2 endpoint and when the reason is `automod`.
+    blocked_terms: list[AutomodBlockedTerm]
+        The blocked terms found in the message. This is only populated for the V2 endpoint and when the reason is `blocked_term` or `blocked_link`.
 
     """
 
@@ -604,7 +606,7 @@ class AutomodMessageHold(_ResponderEvent):
         automod_data = payload.get("automod") or {}
         blocked_term_data = payload.get("blocked_term") or {}
 
-        self.reason: Literal["automod", "blocked_term"] | None = payload.get("reason")
+        self.reason: Literal["automod", "blocked_term", "blocked_link"] | None = payload.get("reason")
         self.level: int | None = automod_data.get("level") or payload.get("level")
         self.category: str | None = automod_data.get("category") or payload.get("category")
 
@@ -661,9 +663,9 @@ class AutomodMessageUpdate(AutomodMessageHold):
     text: str
         The text content of the message.
     level: int | None
-        The level of severity. Measured between 1 to 4. This is `None` if the V2 endpoint is used and the reason is `blocked_term`.
+        The level of severity. Measured between 1 to 4. This is `None` if the V2 endpoint is used and the reason is `blocked_term` or `blocked_link`.
     category: str | None
-        The category of the message. This is `None` if the V2 endpoint is used and the reason is `blocked_term`.
+        The category of the message. This is `None` if the V2 endpoint is used and the reason is `blocked_term` or `blocked_link`.
     held_at: datetime.datetime
         The datetime of when automod saved the message.
     emotes: list[ChatMessageEmote]
@@ -679,10 +681,12 @@ class AutomodMessageUpdate(AutomodMessageHold):
         - Denied
         - Expired
 
-    reason: typing.Literal["automod", "blocked_term"] | None
+    reason: typing.Literal["automod", "blocked_term", "blocked_link"] | None
         The reason for the message being held. This is only populated for the V2 endpoint.
     boundaries: list[Boundary]
         The start and end index of the words caught by automod. This is only populated for the V2 endpoint and when the reason is `automod`.
+    blocked_terms: list[AutomodBlockedTerm]
+        The blocked terms found in the message. This is only populated for the V2 endpoint and when the reason is `blocked_term` or `blocked_link`.
     """
 
     subscription_type = "automod.message.update"
