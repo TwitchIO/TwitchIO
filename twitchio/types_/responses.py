@@ -1597,7 +1597,7 @@ class StreamMarkersResponseMarkers(TypedDict):
     created_at: str
     description: str
     position_seconds: int
-    url: str
+    URL: str
 
 
 class StreamMarkersResponseVideos(TypedDict):

@@ -150,7 +150,7 @@ class StreamMarker:
     Attributes
     ----------
     id: str
-        An ID that identifies the single market you added.
+        An ID that identifies the single marker you added.
     created_at: datetime.datetime
         Datetime of when the user created the stream marker.
     position: int
@@ -166,7 +166,7 @@ class StreamMarker:
         self.created_at: datetime.datetime = parse_timestamp(data["created_at"])
         self.description: str = data["description"]
         self.position: int = int(data["position_seconds"])
-        self.url: str | None = data.get("url")
+        self.url: str | None = data.get("URL")
 
     def __repr__(self) -> str:
         return f"<StreamMarker id={self.id} created_at={self.created_at} position={self.position}>"
