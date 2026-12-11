@@ -19,6 +19,10 @@ Changelog
     - Bug fixes
         - :attr:`~twitchio.ChatMessageFragment.gif` now correctly returns an optional :class:`~twitchio.ChatMessageGif`
         - :attr:`~twitchio.ChatMessageGif.id` uses correct key for `id`. This was due to incorrect Twitch docs.
+- twitchio.websockets
+    - Bug fixes
+        - Fix a memory leak in websockets
+        - Fix connection issues in websockets due to cancelling it's own reconnection task
 
 3.3.1 - 3.3.2
 ==============
