@@ -154,7 +154,7 @@ class Route:
             return None
 
         self._retries -= 1
-        return 1 + (self._retries * 2)
+        return 2 ** (REQUEST_RETRIES - self._retries)
 
     def build_url(self, *, remove_none: bool = True, duplicate_key: bool = True) -> str:
         base = self.ID_BASE if self.use_id else self.BASE
@@ -319,6 +319,7 @@ class TokenContainer:
     expires: int | None = None
     identity: TokenIdentity = TokenIdentity.user
     user_id: str | None = None
+    lock: asyncio.Lock = dataclasses.field(default_factory=asyncio.Lock, repr=False, compare=False)
 
     @override
     def __str__(self) -> str:
@@ -356,8 +357,6 @@ class RequestManager:
             return
 
         app = self._app_token
-        if app.token is not MISSING or self._app_token.identity is TokenIdentity.dcf:
-            return
 
         if self._token_manager is not MISSING:
             await self._token_manager.load()
@@ -368,17 +367,20 @@ class RequestManager:
                     token=d["access_token"],
                     refresh=d["refresh_token"],
                     expires=d.get("expires_in"),
+                    user_id=d["user_id"],
                 )
                 for d in self._token_manager.tokens.values()
             }
 
-        await self.fetch_app_token()
+        if app.token is MISSING and app.identity is not TokenIdentity.dcf:
+            await self.fetch_app_token()
+
         self._has_setup = True
 
     async def close(self) -> None:
         LOGGER.debug("Gracefully closing %s.", type(self).__name__)
 
-        if self._token_manager is not MISSING:
+        if self._token_manager is not MISSING and self._has_setup:
             await self._token_manager.save()
 
     async def fetch_app_token(self) -> None:
@@ -395,7 +397,7 @@ class RequestManager:
 
         self._app_token.token = resp.access_token
 
-    async def handle_error_code(self, route: Route, /, *, resp: ClientResponse, status: int) -> int:
+    async def handle_error_code(self, route: Route, /, *, resp: ClientResponse, status: int) -> float:
         # Twitch Server/CF/Gateway Error
         # NOTE: Twitch recommends (1) retry on 503; but doesn't actually hurt in cases of multiple errors...
         # Retrying on all other 5xx really doesn't cost either and prevents unneeded errors from blips...
@@ -420,8 +422,11 @@ class RequestManager:
 
         # Best case token is expired and successfully refreshed...
         # Worst case token is invalid/can't be refreshed and we re-raise
-        elif status == 401 and not await self.handle_auth_error(route):
-            raise UnauthorizedError(route=route, status=status)
+        elif status == 401:
+            if route.update_retries() is None or not await self.handle_auth_error(route):
+                raise UnauthorizedError(route=route, status=status)
+
+            return 0
 
         # Token is not able to access the resource...
         elif status == 403:
@@ -450,28 +455,38 @@ class RequestManager:
         if not self._client._client_secret:  # ty: ignore[truthiness-test-of-none-union]
             return False  # TODO
 
-        resp = await self._client._oauth_refresh(
-            client_id=self._client._client_id,
-            client_secret=self._client._client_secret,
-            grant_type="refresh_token",
-            refresh_token=route.token.refresh,
-        )
+        container = route.token
+        used = route.headers.get("Authorization", "").removeprefix("Bearer ")
 
-        route.token.update(resp)
-        self._tokens[route.token.user_id] = route.token  # type: ignore
+        async with container.lock:
+            if container.token != used:
+                return True
 
-        if self._token_manager is not MISSING:
-            await self._token_manager.add(data=resp, user_id=route.token.user_id)  # type: ignore
+            resp = await self._client._oauth_refresh(
+                client_id=self._client._client_id,
+                client_secret=self._client._client_secret,
+                grant_type="refresh_token",
+                refresh_token=container.refresh,  # ty: ignore[invalid-argument-type]
+            )
+
+            container.update(resp)
+            self._tokens[container.user_id] = container  # type: ignore
+
+            if self._token_manager is not MISSING:
+                await self._token_manager.add(data=resp, user_id=container.user_id)  # type: ignore
 
         return True
 
     def update_route(self, route: Route, /, extras: dict[str, Any]) -> TokenContainer | None:
         container: TokenContainer | None = None
-        headers = extras
-        token: str | None = headers.get("Authorization")
+        headers = dict(extras)
         no_app = route.no_app
 
-        if route.token_for and not token:  # ty: ignore[truthiness-test-of-none-union]
+        if route.token is None and ("Authorization" in route.headers or route.use_id):
+            route.update_headers({k: v for k, v in headers.items() if k not in route.headers})
+            return None
+
+        if route.token_for:
             container = self._tokens.get(route.token_for, self._app_token)
 
         elif no_app or self._prefers_user:

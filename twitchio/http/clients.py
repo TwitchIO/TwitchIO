@@ -26,6 +26,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import dataclasses
+import errno
 import hashlib
 import logging
 import secrets
@@ -120,9 +121,9 @@ class HTTPClient:
 
         try:
             await self._manager.setup()
-        except Exception as e:
-            LOGGER.error(e, exc_info=e)
+        except Exception:
             await self.close()
+            raise
         else:
             LOGGER.debug("Completed setup for %s.", type(self).__qualname__)
 
@@ -156,16 +157,15 @@ class HTTPClient:
     async def request(self, route: Route) -> Any:
         assert self.__session is not MISSING
 
-        failed: int | None = None
-        container = self._manager.update_route(route, extras=self.headers) or self._manager._app_token
-        limiter = container.bucket
-        await limiter.acquire(route.cost)
-
         while True:
+            container = self._manager.update_route(route, extras=self.headers) or self._manager._app_token
+            await container.bucket.acquire(route.cost)
+            limiter = container.bucket
+
             method = route.method
             url = route.url
 
-            LOGGER.debug("%s request: %r.", "Attempting" if not failed else "Re-attempting", route)  # ty: ignore[truthiness-test-of-none-union]
+            LOGGER.debug("Attempting request: %r.", route)
 
             try:
                 async with self.__session.request(method, url, headers=route.headers, json=route.json or None) as resp:
@@ -173,7 +173,7 @@ class HTTPClient:
                     data = await self.json_or_text(resp)
                     status = resp.status
 
-                    LOGGER.debug("Received response (%s) for %r: %s", status, route, data)
+                    LOGGER.debug("Received response (%s) for %r: %s", status, route, "<redacted>" if route.use_id else data)
 
                     if status == 204:
                         return
@@ -181,18 +181,13 @@ class HTTPClient:
                     if 200 <= status < 300:
                         return data
 
-                    if failed:  # ty: ignore[truthiness-test-of-none-union]
-                        if failed != status:
-                            raise HTTPException(route=route, status=status) from HTTPException(route=route, status=failed)
+                    sleep = await self._manager.handle_error_code(route, resp=resp, status=status)
 
-                        raise HTTPException(route=route, status=status)
+                if sleep:
+                    await asyncio.sleep(sleep)
 
-                    await self._manager.handle_error_code(route, resp=resp, status=status)
-                    failed = status
-
-            except OSError as e:
-                # Peer reset errors
-                if e.errno not in (54, 10054):
+            except (OSError, aiohttp.ServerDisconnectedError) as e:
+                if isinstance(e, OSError) and e.errno != errno.ECONNRESET:
                     raise
 
                 sleep = route.update_retries()
@@ -387,7 +382,7 @@ class HTTPClient:
         return self.build_model(Conduit, data=resp)
 
     async def _create_conduits(self, **kwargs: Unpack[CreateConduitsRequestT]) -> CreateConduitsResponseT:
-        route = Route("POST", "eventsub/conduits", params=kwargs)
+        route = Route("POST", "eventsub/conduits", json=kwargs)
         return await self.request_json(route)
 
     async def create_conduits(self, **kwargs: Unpack[CreateConduitsRequestT]) -> list[Conduit]:
@@ -409,14 +404,16 @@ class HTTPClient:
         route = Route("DELETE", "eventsub/conduits", params=kwargs)
         return await self.request(route)
 
-    def get_conduit_shards(self, **kwargs: Unpack[GetConduitsShardsRequestT]) -> AsyncIterator[ShardData]:
+    async def get_conduit_shards(self, **kwargs: Unpack[GetConduitsShardsRequestT]) -> AsyncIterator[ShardData]:
         route = Route("GET", "eventsub/conduits/shards", params=kwargs)
-        return self.request_paginated(route)
+
+        pages: AsyncIterator[Payload[ShardData]] = self.request_paginated(route)
+        async for page in pages:
+            for shard in page["data"]:
+                yield shard
 
     async def _update_conduit_shards(self, **kwargs: Unpack[UpdateConduitsShardsRequestT]) -> UpdateConduitsShardsResponseT:
-        params = {"conduit_id": kwargs.pop("conduit_id")}  # type: ignore
-        body = kwargs
-        route = Route("PATCH", "eventsub/conduits/shards", could_404=True, params=params, json=body)
+        route = Route("PATCH", "eventsub/conduits/shards", could_404=True, json=kwargs)
 
         return await self.request_json(route)
 

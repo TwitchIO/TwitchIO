@@ -135,7 +135,9 @@ class Scopes:
 
         super().__setattr__(name, value)
 
-    def __init__(self, **kwargs: Unpack[ScopesT]) -> None: ...
+    def __init__(self, **kwargs: Unpack[ScopesT]) -> None:
+        for name, value in kwargs.items():
+            setattr(self, name, value)
 
     @override
     def __eq__(self, other: object) -> bool:
@@ -210,7 +212,7 @@ class Scopes:
                 continue
 
             name: str = scope.replace(":", "_")
-            if hasattr(self, name):
+            if isinstance(getattr(type(self), name, None), bool):
                 setattr(self, name, True)
 
         return self
