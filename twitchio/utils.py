@@ -1163,12 +1163,9 @@ class TTLCache(MutableMapping[KT, VT]):
     def get(self, key: KT, /) -> VT | None: ...
 
     @overload
-    def get(self, key: KT, default: VT, /) -> VT: ...
+    def get(self, key: KT, /, default: VT | DT) -> VT | DT: ...
 
-    @overload
-    def get(self, key: KT, default: DT, /) -> VT | DT: ...
-
-    def get(self, key: KT, default: object = None, /) -> VT | object:
+    def get(self, key: KT, /, default: object = None) -> VT | object:
         try:
             value = self.__getitem__(key)
         except KeyError:
@@ -1180,12 +1177,12 @@ class TTLCache(MutableMapping[KT, VT]):
     def pop(self, key: KT, /) -> VT: ...
 
     @overload
-    def pop(self, key: KT, default: VT, /) -> VT: ...
+    def pop(self, key: KT, /, default: VT) -> VT: ...
 
     @overload
-    def pop(self, key: KT, default: DT, /) -> VT | DT: ...
+    def pop(self, key: KT, /, default: DT) -> VT | DT: ...
 
-    def pop(self, key: KT, default: object = MISSING, /) -> object:
+    def pop(self, key: KT, /, default: object = MISSING) -> object:
         now = time.monotonic_ns()
 
         try:
