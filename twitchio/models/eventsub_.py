@@ -674,12 +674,11 @@ class AutomodMessageUpdate(AutomodMessageHold):
         List of cheermotes in the message.
     fragments: list[ChatMessageFragment]
         List of chat message fragments.
-    status: typing.Literal["Approved", "Denied", "Expired"]
+    status: typing.Literal["approved", "denied"]
         The message's status. Possible values are:
 
-        - Approved
-        - Denied
-        - Expired
+        - approved
+        - denied
 
     reason: typing.Literal["automod", "blocked_term", "blocked_link"] | None
         The reason for the message being held. This is only populated for the V2 endpoint.
@@ -698,7 +697,7 @@ class AutomodMessageUpdate(AutomodMessageHold):
         self.moderator = PartialUser(
             payload["moderator_user_id"], payload["moderator_user_login"], payload["moderator_user_name"], http=http
         )
-        self.status: Literal["Approved", "Denied", "Expired"] = payload["status"]
+        self.status: Literal["approved", "denied"] = payload["status"]
 
     def __repr__(self) -> str:
         return f"<AutomodMessageUpdate broadcaster={self.broadcaster} user={self.user} message_id={self.message_id} level={self.level}>"

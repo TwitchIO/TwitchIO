@@ -323,7 +323,7 @@ class AutomodMessageUpdateEvent(BroadcasterModUserEvent):
     level: int
     category: str
     held_at: str
-    status: Literal["Approved", "Denied", "Expired"]
+    status: Literal["approved", "denied"]
 
 
 class AutomodSettingsUpdateEvent(BroadcasterModeratorEvent):
