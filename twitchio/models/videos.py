@@ -109,7 +109,7 @@ class Video:
         return f"<Video id={self.id} title={self.title} url={self.url}>"
 
     @property
-    def duration_int(self) -> int:
+    def duration_seconds(self) -> int:
         """Property that returns the video's duration in seconds.
 
         Converts `duration` (e.g. ``1h0m5s``) into the total number of seconds (e.g. ``3605``).

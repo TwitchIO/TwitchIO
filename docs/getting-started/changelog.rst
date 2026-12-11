@@ -15,7 +15,7 @@ Changelog
             - ``user_access_token`` accepts ``state`` and ``verifier`` parameters.
             - Added ``PKCEData`` to ``twitchio.authentication``.
         - Added ``TTLCache`` to ``twitchio.utils``. This is a FIFO cache with time based expiry.
-        - Added :attr:`~twitchio.Video.duration_int` to :class:`~twitchio.Video`, which returns the video's duration in seconds.
+        - Added :attr:`~twitchio.Video.duration_seconds` to :class:`~twitchio.Video`, which returns the video's duration in seconds.
     - Changes
         - Removed the 200 character ``prompt`` limit check in :meth:`~twitchio.PartialUser.create_custom_reward`, :meth:`~twitchio.PartialUser.update_custom_reward` and :meth:`~twitchio.CustomReward.update`, as Twitch no longer enforces it.
         - ``status`` is now optional in :meth:`~twitchio.CustomReward.fetch_redemptions` when ``ids`` is provided.
