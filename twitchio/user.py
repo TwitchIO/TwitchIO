@@ -676,7 +676,7 @@ class PartialUser:
         cost: int
             The cost of the reward, in Channel Points. The minimum is 1 point.
         prompt: str | None
-            The prompt shown to the viewer when they redeem the reward. The prompt is limited to a maximum of 200 characters.
+            The prompt shown to the viewer when they redeem the reward.
             If provided, the user must input a message when redeeming the reward.
         enabled: bool
             A Boolean value that determines whether the reward is enabled. Viewers see only enabled rewards. The default is True.
@@ -702,8 +702,6 @@ class PartialUser:
         ValueError
             title must be a maximum of 45 characters.
         ValueError
-            prompt must be a maximum of 200 characters.
-        ValueError
             Minimum value must be at least 1.
         """
 
@@ -711,8 +709,6 @@ class PartialUser:
             raise ValueError("title must be a maximum of 45 characters.")
         if cost < 1:
             raise ValueError("cost must be at least 1.")
-        if prompt is not None and len(prompt) > 200:
-            raise ValueError("prompt must be a maximum of 200 characters.")
         if max_per_stream is not None and max_per_stream < 1:
             raise ValueError("max_per_stream must be at least 1.")
         if max_per_user is not None and max_per_user < 1:
@@ -3845,8 +3841,6 @@ class PartialUser:
         ValueError
             title must be a maximum of 45 characters.
         ValueError
-            prompt must be a maximum of 200 characters.
-        ValueError
             Minimum value must be at least 1.
         """
 
@@ -3854,8 +3848,6 @@ class PartialUser:
             raise ValueError("title must be a maximum of 45 characters.")
         if cost is not None and cost < 1:
             raise ValueError("cost must be at least 1.")
-        if prompt is not None and len(prompt) > 200:
-            raise ValueError("prompt must be a maximum of 200 characters.")
 
         from .models.channel_points import CustomReward
 

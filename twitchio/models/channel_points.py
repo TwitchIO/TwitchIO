@@ -297,8 +297,6 @@ class CustomReward:
         ValueError
             title must be a maximum of 45 characters.
         ValueError
-            prompt must be a maximum of 200 characters.
-        ValueError
             Minimum value must be at least 1.
         """
 
@@ -306,8 +304,6 @@ class CustomReward:
             raise ValueError("title must be a maximum of 45 characters.")
         if cost is not None and cost < 1:
             raise ValueError("cost must be at least 1.")
-        if prompt is not None and len(prompt) > 200:
-            raise ValueError("prompt must be a maximum of 200 characters.")
 
         data = await self._http.patch_custom_reward(
             broadcaster_id=self.broadcaster.id,
