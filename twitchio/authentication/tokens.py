@@ -177,7 +177,7 @@ class ManagedHTTPClient(OAuth):
         data: TokenMappingData | None = self._tokens.pop(user_id, None)
         return data
 
-    def _find_token(self, route: Route) -> TokenMappingData | None | str:
+    def _find_token(self, route: Route) -> TokenMappingData | str | None:
         token: str | None = route.headers.get("Authorization")
         if token:
             token = token.removeprefix("Bearer ").removeprefix("OAuth ")
@@ -197,7 +197,7 @@ class ManagedHTTPClient(OAuth):
         return token or self._app_token
 
     async def request(self, route: Route) -> RawResponse | str | None:
-        old: TokenMappingData | None | str = self._find_token(route)
+        old: TokenMappingData | str | None = self._find_token(route)
         if old:
             token: str = old if isinstance(old, str) else old["token"]
             route.update_headers({"Authorization": f"Bearer {token}"})

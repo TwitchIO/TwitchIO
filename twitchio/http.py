@@ -373,7 +373,7 @@ class HTTPAsyncIterator(Generic[T]):
         self._http = http
         self._route = route
 
-        self._cursor: str | None | bool = None
+        self._cursor: str | bool | None = None
         self._first: int = int(route.params.get("first", 20))  # 20 is twitch default
         self._max_results: int | None = max_results
 

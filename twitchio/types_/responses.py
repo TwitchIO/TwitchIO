@@ -38,7 +38,6 @@ __all__ = (
     "ChannelChatBadgesResponseData",
     "ChannelChatBadgesResponseVersions",
     "ChannelEditorsResponse",
-    "ChannelEditorsResponse",
     "ChannelEditorsResponseData",
     "ChannelEmotesResponse",
     "ChannelFollowersResponseData",
