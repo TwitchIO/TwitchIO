@@ -15,6 +15,7 @@ Changelog
             - ``user_access_token`` accepts ``state`` and ``verifier`` parameters.
             - Added ``PKCEData`` to ``twitchio.authentication``.
         - Added ``TTLCache`` to ``twitchio.utils``. This is a FIFO cache with time based expiry.
+        - Added :attr:`~twitchio.Video.duration_int` to :class:`~twitchio.Video`, which returns the video's duration in seconds.
 
 - twitchio.web
     - Additions
