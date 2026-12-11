@@ -35,9 +35,8 @@ Changelog
         - Added ``blocked_link`` as a possible :attr:`~twitchio.AutomodMessageHold.reason` for :class:`~twitchio.AutomodMessageHold` and :class:`~twitchio.AutomodMessageUpdate` (V2). When present, :attr:`~twitchio.AutomodMessageHold.blocked_terms` is populated.
     - Changes
         - :attr:`~twitchio.AutomodMessageUpdate.status` is now typed and documented as ``approved`` or ``denied`` (lowercase), matching what Twitch sends. ``Expired`` has been removed.
-        - :attr:`~twitchio.ChannelModerate.source_broadcaster` falls back to :attr:`~twitchio.ChannelModerate.broadcaster` if Twitch sends null ``source_broadcaster_*``. 
-            Twitch recently changed this field to be ``null`` if not shared chat, so this is to maintain consistency in V3.
-            In V4 this will be made Optional.
+    - Bug fixes
+        - :attr:`~twitchio.ChannelModerate.source_broadcaster` is now correctly ``Optional`` and is ``None`` when the action did not occur in a shared chat session, as Twitch sends null ``source_broadcaster_*`` fields.
 
 - twitchio.ext.commands
     - Bug fixes
