@@ -103,6 +103,7 @@ jobs:
         uses: jakebailey/pyright-action@v3
         with:
           version: 1.1.402
+          python-version: ${{ steps.setup-python.outputs.python-version }}
           annotate: ${{ matrix.python-version != '3.x' }}
           warnings: false
 
