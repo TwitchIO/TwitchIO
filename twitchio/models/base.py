@@ -24,8 +24,9 @@ SOFTWARE.
 from __future__ import annotations
 
 import types
-from typing import TYPE_CHECKING, Any, ClassVar, Protocol, TypeVar, Unpack, override
+from typing import TYPE_CHECKING, Any, ClassVar, Protocol, Self, TypeVar, Unpack, override
 
+from .._context import _current_client, _resolve_client
 from ..enums import SubscriptionType
 from ..utils import DEFERRED, MISSING
 
@@ -66,11 +67,19 @@ class Identifiable(Protocol):
 
 
 class BaseModel:
-    __slots__ = ()
-    __http: ClassVar[HTTPClient]
+    __slots__ = ("_bound_http", )
+
+    _bound_http: ClassVar[HTTPClient]
     __event_registry__: ClassVar[dict[SubscriptionType, type]] = {}
     __subscription_type__: ClassVar[SubscriptionType | DEFERRED] = DEFERRED
     __event_name__: ClassVar[str | DEFERRED] = DEFERRED
+
+    def __new__(cls, *args: Any, **kwargs: Any) -> Self:
+        self = super().__new__(cls)
+        current = _current_client.get()
+
+        self._bound_http = kwargs.get("http") or (current._http if current else None)
+        return self
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
@@ -80,7 +89,14 @@ class BaseModel:
 
     @property
     def _http(self) -> HTTPClient:
-        return self.__http
+        if self._bound_http is None:
+            self._bound_http = _resolve_client()._http
+
+        return self._bound_http
+
+    @_http.setter
+    def _http(self, value: HTTPClient) -> None:
+        self._bound_http = value
 
 
 class IdentifiableBaseModel(BaseModel):

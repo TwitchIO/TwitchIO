@@ -33,7 +33,7 @@ import secrets
 import sys
 import time
 from functools import cached_property
-from typing import TYPE_CHECKING, Any, Self, TypeVar, Unpack, overload
+from typing import TYPE_CHECKING, Any, TypeVar, Unpack, overload
 
 import aiohttp
 
@@ -71,12 +71,6 @@ class PKCEData:
 
 
 class HTTPClient:
-    def __new__(cls, *args: Any, **kwargs: Any) -> Self:
-        self = super().__new__(cls)
-
-        setattr(BaseModel, "_BaseModel__http", self)
-        return self
-
     def __init__(
         self,
         *,
@@ -230,10 +224,10 @@ class HTTPClient:
 
     def build_model(self, model: type[ModelT], *, data: Any, key: str | None = "data") -> ModelT | list[ModelT]:
         if key is None:
-            return model(**data)
+            return model(**data, http=self)
 
         inner = data.pop(key)
-        return [model(**i, **data) for i in inner]
+        return [model(**i, **data, http=self) for i in inner]
 
     # async def request_asset_head(self) -> ...: ...
 

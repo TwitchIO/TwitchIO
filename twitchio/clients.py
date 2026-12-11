@@ -27,6 +27,8 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Any, Self, Unpack, override
 
+from twitchio._context import _current_client, _open_clients, _unregister_client
+
 from .caches import BoundedCache
 from .dispatcher import EventDispatcher
 from .enums import SubscriptionType, TransportMethod
@@ -116,8 +118,22 @@ class Client:
 
     async def setup(self) -> None: ...
 
+    async def post_setup(self) -> None: ...
+
+    def _set_context(self) -> None:
+        _current_client.set(self)
+        _open_clients.add(self)
+
     async def start(self) -> None:
-        await self.login()
+        try:
+            await self.login()
+        except Exception as e:
+            await self.close()
+            raise e
+
+        self._set_context()
+        await self.post_setup()
+
         await self.__stop_event.wait()
 
     async def login(self) -> None:
@@ -154,11 +170,13 @@ class Client:
         if self.__stop_event.is_set():
             return
 
-        await self._http.close()
-        await self._sockets.shutdown()
-        self._events.cleanup()
-
-        self.__stop_event.set()
+        try:
+            await self._http.close()
+            await self._sockets.shutdown()
+            self._events.cleanup()
+        finally:
+            _unregister_client(self)
+            self.__stop_event.set()
 
     async def _subscribe(
         self,
@@ -229,13 +247,13 @@ class ManagedClient(Client):
     def conduit(self) -> Conduit | None:
         return self._conduit if self._conduit is not DEFERRED else None
 
+    @override
     async def post_setup(self) -> None: ...
 
     @override
     async def _setup(self) -> None:
         await super()._setup()
         await self._setup_flow()
-        await self.post_setup()
 
     async def _setup_flow(self) -> None:
         conduit: Conduit | None = None
