@@ -3236,7 +3236,8 @@ class ChannelModerate(_ResponderEvent):
     broadcaster: PartialUser
         The broadcaster who had a moderate event occur.
     source_broadcaster: PartialUser
-        The channel in which the action originally occurred. Is the same as `broadcaster` if not in shared chat.
+        The channel in which the action originally occurred.
+        Is the same as `broadcaster` if the action did not occur in another channel of a shared chat session.
     moderator: PartialUser
         The moderator who performed the action.
     followers: ModerateFollowers | None
@@ -3361,11 +3362,15 @@ class ChannelModerate(_ResponderEvent):
         self.broadcaster: PartialUser = PartialUser(
             payload["broadcaster_user_id"], payload["broadcaster_user_login"], payload["broadcaster_user_name"], http=http
         )
-        self.source_broadcaster: PartialUser = PartialUser(
-            payload["source_broadcaster_user_id"],
-            payload["source_broadcaster_user_login"],
-            payload["source_broadcaster_user_name"],
-            http=http,
+        self.source_broadcaster: PartialUser = (
+            PartialUser(
+                payload["source_broadcaster_user_id"],
+                payload["source_broadcaster_user_login"],
+                payload["source_broadcaster_user_name"],
+                http=http,
+            )
+            if payload["source_broadcaster_user_id"] is not None
+            else self.broadcaster
         )
         self.moderator: PartialUser = PartialUser(
             payload["moderator_user_id"], payload["moderator_user_login"], payload["moderator_user_name"], http=http
