@@ -29,7 +29,7 @@ from .user import BroadcasterChatter, Chatter, PartialUser
 
 
 if TYPE_CHECKING:
-    from ..types_.eventsub import ChannelChatMessageEvent
+    from twitchio.spec.eventsub import ChannelChatMessageEvent, ChannelChatMessageEventMessage
 
 
 __all__ = ("Message", "PartialMessage")
@@ -74,10 +74,10 @@ class Message(PartialMessage[BroadcasterChatter]):
         # broadcaster/channel need to come before Chatter...
         self._data = data
 
-        message = data["message"]
+        message: ChannelChatMessageEventMessage = data.message
         broadcaster: BroadcasterChatter = BroadcasterChatter(payload=self)
-        super().__init__(id=data["message_id"], broadcaster=broadcaster, text=message["text"])
+        super().__init__(id=data.message_id, broadcaster=broadcaster, text=message.text)
 
         self.channel = broadcaster
-        self.type = data["message_type"]
-        self.chatter: Chatter = broadcaster if data["chatter_user_id"] == broadcaster.id else Chatter(payload=self)
+        self.type = data.message_type
+        self.chatter: Chatter = broadcaster if data.chatter_user_id == broadcaster.id else Chatter(payload=self)

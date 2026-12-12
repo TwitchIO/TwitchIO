@@ -26,10 +26,11 @@ from typing import TYPE_CHECKING, Never, override
 from ..exceptions import BroadcasterActionError
 from ..utils import INCOMPLETE, MISSING
 from .base import IdentifiableBaseModel, model_transform
-lazy from ..types_.eventsub import ChannelChatMessageEvent
 
 
 if TYPE_CHECKING:
+    from twitchio.spec.eventsub import ChannelChatMessageEvent
+
     from .message import Message
 
 
@@ -318,7 +319,7 @@ class Chatter(PartialUser):
         super().__init__(id=id_, login=login, display_name=name)
 
     def _identify(self, raw: ChannelChatMessageEvent) -> tuple[str, str, str]:
-        return raw["chatter_user_id"], raw["chatter_user_login"], raw["chatter_user_name"]
+        return raw.chatter_user_id, raw.chatter_user_login, raw.chatter_user_name
 
     # Moderation
     async def ban(self) -> INCOMPLETE: ...
@@ -367,7 +368,7 @@ class BroadcasterChatter(Chatter):
 
     @override
     def _identify(self, raw: ChannelChatMessageEvent) -> tuple[str, str, str]:
-        return raw["broadcaster_user_id"], raw["broadcaster_user_login"], raw["broadcaster_user_name"]
+        return raw.broadcaster_user_id, raw.broadcaster_user_login, raw.broadcaster_user_name
 
     @override
     async def ban(self) -> Never:
