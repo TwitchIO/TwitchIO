@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
 
     from ..eventsub.subscriptions import Subscription
-    from ..types_.eventsub import ScopesT
+    from ..types_.http import ScopesT
 
 
 __all__ = ("Intent", "Scopes")
