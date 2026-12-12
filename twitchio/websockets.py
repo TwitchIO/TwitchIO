@@ -42,7 +42,7 @@ from picows import (
     ws_connect,
 )
 
-from ._spec import dump_spec, load_spec
+from ._spec import load_spec
 from .backoff import Backoff
 from .enums import SubscriptionType, TwitchWSCloseCode
 from .exceptions import WebsocketConnectionError, WebsocketException
@@ -80,6 +80,7 @@ MAX_KEEP_ALIVE  : int = 600
 KEEP_ALIVE_GRACE: int = 2
 CLEANUP_TIMEOUT : int = 5
 SOFT_RETRIES    : int = 3
+YIELD_INTERVAL  : int = 25
 # fmt: on
 
 FAIL_CODES: tuple[TwitchWSCloseCode | WSCloseCode, ...] = (
@@ -191,8 +192,8 @@ EVENT_V2_TYPES: dict[str, type[Any]] = {
 }
 
 
-def _decode_message(message_type: str, message: Any) -> Any:
-    decoded = msgspec.json.decode(dump_spec(message), type=MESSAGE_TYPES[message_type])
+def _decode_message(message_type: str, message: bytes) -> Any:
+    decoded = msgspec.json.decode(message, type=MESSAGE_TYPES[message_type])
 
     if message_type == "notification":
         sub_type = decoded.metadata.subscription_type
@@ -205,6 +206,14 @@ def _decode_message(message_type: str, message: Any) -> Any:
             decoded.payload.event = msgspec.json.decode(decoded.payload.event, type=event_cls)
 
     return decoded
+
+
+class WSMessageMetadata(msgspec.Struct, kw_only=True):
+    message_type: str
+
+
+class WSMessage(msgspec.Struct, kw_only=True):
+    metadata: WSMessageMetadata
 
 
 @dataclasses.dataclass(slots=True)
@@ -465,16 +474,16 @@ class WebsocketManager:
 
     def _dispatch_revocation(self, socket: Websocket, *, data: RevocationMessage, received_at: float) -> None: ...
 
-    async def _process_message(self, socket: Websocket, *, data: tuple[float, Any]) -> None:
+    async def _process_message(self, socket: Websocket, *, data: tuple[float, bytes]) -> None:
         try:
             received, message = data
-            message_type: MessageTypes = message["metadata"]["message_type"]
+            message_type = msgspec.json.decode(message, type=WSMessage).metadata.message_type
         except Exception as e:
             LOGGER.error("Unknown exception processing message in %r: %s. Data: %s", socket, e, data, exc_info=e)
             return
 
         if self._client._raw_events:
-            self._client.dispatcher.publish("raw_socket", payload=message)
+            self._client.dispatcher.publish("raw_socket", payload=load_spec(message))
 
         if message_type == "session_keepalive":
             LOGGER.debug("Received 'session_keepalive' on %r: %s", socket, data)
@@ -501,10 +510,11 @@ class WebsocketManager:
         Because of drain/join semantics, once a message has been processed it must be marked as done.
         """
         messages = listener._messages
+        processed = 0
 
         while True:
             try:
-                data: tuple[float, Any] = await messages.get()
+                data: tuple[float, bytes] = await messages.get()
             except asyncio.QueueShutDown:
                 break
 
@@ -517,6 +527,11 @@ class WebsocketManager:
                 # TODO: Handling...?
             finally:
                 messages.task_done()
+
+            # .get only yields when the queue is empty; on high traffic this prevents sync backlog
+            processed += 1
+            if processed % YIELD_INTERVAL == 0:
+                await asyncio.sleep(0)
 
         LOGGER.debug("%r message consumer has gracefully terminated.", socket)
 
@@ -537,7 +552,7 @@ class WebsocketFrame(WSListener):
         self._close_reason: str | None = None
         self._close_expected: bool = False
         self._stop_reading: bool = False
-        self._messages: asyncio.Queue[tuple[float, Any]] = asyncio.Queue()
+        self._messages: asyncio.Queue[tuple[float, bytes]] = asyncio.Queue()
 
     @override
     def on_ws_frame(self, transport: WSTransport, frame: WSFrame) -> None:
@@ -551,13 +566,7 @@ class WebsocketFrame(WSListener):
 
         if frame.msg_type is WSMsgType.TEXT:
             try:
-                data = load_spec(frame.get_payload_as_bytes())
-            except Exception as e:
-                LOGGER.error("Unable to process message for %r: %r", self._socket, frame, exc_info=e)
-                return
-
-            try:
-                self._messages.put_nowait((time.monotonic(), data))
+                self._messages.put_nowait((time.monotonic(), frame.get_payload_as_bytes()))
             except asyncio.QueueShutDown:
                 return
 
