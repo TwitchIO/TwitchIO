@@ -36,13 +36,17 @@ from functools import cached_property
 from typing import TYPE_CHECKING, Any, TypeVar, Unpack, overload
 
 import aiohttp
+import msgspec
 
 from twitchio import __version__
+from twitchio.spec.api import *
+from twitchio.spec.authentication import *
 
+from .._spec import dump_spec, load_spec
 from ..exceptions import *
 from ..models import *
 from ..models.base import BaseModel
-from ..utils import INCOMPLETE, JSON_LOADS, MISSING
+from ..utils import INCOMPLETE, MISSING
 from .routes import RequestManager, Route
 
 
@@ -50,16 +54,27 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
     from twitchio.types_.eventsub import *
-    from twitchio.types_.requests import *
-    from twitchio.types_.responses import *
 
     from ..tokens import TokenManagerProtocol
+    from ..types_.requests import (
+        AuthorizationCodeTokenRequestT,
+        ClientCredentialsTokenRequestT,
+        CreateConduitsRequestBodyT,
+        CreateEventSubSubscriptionRequestBodyT,
+        DeleteConduitRequestQueryT,
+        GetConduitShardsRequestQueryT,
+        GetEventSubSubscriptionsRequestQueryT,
+        RefreshTokenRequestT,
+        RevokeTokenRequestT,
+        UpdateConduitShardsRequestBodyT,
+        UpdateConduitsRequestBodyT,
+    )
 
 
 UTF_8_ENC = "UTF-8"
 ASCII_ENC = "ASCII"
 LOGGER: logging.Logger = logging.getLogger(__name__)
-ModelT = TypeVar("ModelT", bound=BaseModel)
+ModelT = TypeVar("ModelT", bound=BaseModel[Any])
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -142,7 +157,7 @@ class HTTPClient:
 
         try:
             if "application/json" in resp.headers["content-type"]:
-                return JSON_LOADS(text)
+                return load_spec(text)
         except KeyError:
             pass
 
@@ -190,17 +205,24 @@ class HTTPClient:
 
                 await asyncio.sleep(sleep)
 
-    async def request_json(self, route: Route) -> Any:
+    async def request_json[T](self, route: Route, *, cls: type[T] | MISSING = MISSING) -> T:
         route.headers.update({"Accept": "application/json"})
-        return await self.request(route)
+        data = await self.request(route)
+        return self._decode_response(data, cls=cls)
 
-    async def request_paginated(self, route: Route) -> AsyncIterator[Any]:
+    def _decode_response[T](self, data: Any, *, cls: type[T] | MISSING) -> T:
+        if cls is MISSING:
+            return data
+
+        return msgspec.json.decode(dump_spec(data), type=cls)
+
+    async def request_paginated[T](self, route: Route, *, cls: type[T] | MISSING = MISSING) -> AsyncIterator[T]:
         max_pages = route.max_pages or float("inf")
         max_results = route.max_results or float("inf")
 
         while True:
-            resp = await self.request_json(route)
-            yield resp
+            resp: Any = await self.request_json(route)
+            yield self._decode_response(resp, cls=cls)
 
             max_pages -= 1
             if max_pages <= 0:
@@ -224,58 +246,68 @@ class HTTPClient:
 
     def build_model(self, model: type[ModelT], *, data: Any, key: str | None = "data") -> ModelT | list[ModelT]:
         if key is None:
-            return model(**data, http=self)
+            return self._bind_model(model, data)
 
-        inner = data.pop(key)
-        return [model(**i, **data, http=self) for i in inner]
+        if isinstance(data, msgspec.Struct):
+            return [self._bind_model(model, i) for i in getattr(data, key) or []]
+
+        extras = {k: v for k, v in data.items() if k != key}
+        return [self._bind_model(model, {**extras, **i}) for i in data[key] or []]
+
+    def _bind_model(self, model: type[ModelT], data: Any) -> ModelT:
+        instance = model(data) if isinstance(data, msgspec.Struct) else model(**data)
+        object.__setattr__(instance, "_bound_http", self)
+        return instance
 
     # async def request_asset_head(self) -> ...: ...
 
     # async def request_asset(self) -> ...: ...
 
     # OAuth
-    async def _oauth_validate(self, token: str) -> OAuthValidateResponseT:
+    async def _oauth_validate(self, token: str) -> ValidateTokenResponse:
         token = token.removeprefix("OAuth ").removeprefix("Bearer ")
         route = Route("GET", "oauth2/validate", use_id=True, headers={"Authorization": f"OAuth {token}"})
 
-        return await self.request_json(route)
+        return await self.request_json(route, cls=ValidateTokenResponse)
 
     async def oauth_validate(self, token: str) -> OAuthValidatePayload:
         resp = await self._oauth_validate(token)
         return self.build_model(OAuthValidatePayload, data=resp, key=None)
 
-    async def _oauth_refresh(self, **kwargs: Unpack[OAuthRefreshRequestT]) -> OAuthRefreshResponseT:
+    async def _oauth_refresh(self, **kwargs: Unpack[RefreshTokenRequestT]) -> RefreshTokenResponse:
         # NOTE: Can fail with 401; refresh_token is no longer valid
         # NOTE: 400 (Bad Request) is a custom payload response; invalid refresh_token
         # NOTE: client_secret is not required; public apps
         route = Route("POST", "oauth2/token", params=kwargs, use_id=True, encoded=True)
-        return await self.request_json(route)
+        return await self.request_json(route, cls=RefreshTokenResponse)
 
-    async def oauth_refresh(self, **kwargs: Unpack[OAuthRefreshRequestT]) -> OAuthRefreshPayload:
+    async def oauth_refresh(self, **kwargs: Unpack[RefreshTokenRequestT]) -> OAuthRefreshPayload:
         resp = await self._oauth_refresh(**kwargs)
         return self.build_model(OAuthRefreshPayload, data=resp, key=None)
 
-    async def _oauth_fetch_user_token(self, **kwargs: Unpack[OAuthAuthFlowRequestT]) -> OAuthAuthFlowResponseT:
+    async def _oauth_fetch_user_token(
+        self, **kwargs: Unpack[AuthorizationCodeTokenRequestT]
+    ) -> AuthorizationCodeTokenResponse:
         route = Route("POST", "oauth2/token", params=kwargs, use_id=True, encoded=True)
-        return await self.request_json(route)
+        return await self.request_json(route, cls=AuthorizationCodeTokenResponse)
 
-    async def oauth_fetch_user_token(self, **kwargs: Unpack[OAuthAuthFlowRequestT]) -> OAuthAuthFlowPayload:
+    async def oauth_fetch_user_token(self, **kwargs: Unpack[AuthorizationCodeTokenRequestT]) -> OAuthAuthFlowPayload:
         resp = await self._oauth_fetch_user_token(**kwargs)
         return self.build_model(OAuthAuthFlowPayload, data=resp, key=None)
 
     async def _oauth_fetch_client_credentials(
-        self, **kwargs: Unpack[OAuthClientCredentialsRequestT]
-    ) -> OAuthClientCredentialsResponseT:
+        self, **kwargs: Unpack[ClientCredentialsTokenRequestT]
+    ) -> ClientCredentialsTokenResponse:
         route = Route("POST", "oauth2/token", params=kwargs, use_id=True, encoded=True)
-        return await self.request_json(route)
+        return await self.request_json(route, cls=ClientCredentialsTokenResponse)
 
     async def oauth_fetch_client_credentials(
-        self, **kwargs: Unpack[OAuthClientCredentialsRequestT]
+        self, **kwargs: Unpack[ClientCredentialsTokenRequestT]
     ) -> OAuthClientCredentialsPayload:
         resp = await self._oauth_fetch_client_credentials(**kwargs)
         return self.build_model(OAuthClientCredentialsPayload, data=resp, key=None)
 
-    async def oauth_revoke_token(self, **kwargs: Unpack[OAuthRevokeRequestT]) -> None:
+    async def oauth_revoke_token(self, **kwargs: Unpack[RevokeTokenRequestT]) -> None:
         # NOTE: 400 Bad Request if the client ID is valid but the access token is not.
         # NOTE: 404 Not Found if the client ID is not valid.
         route = Route("POST", "oauth2/revoke", params=kwargs, use_id=True, encoded=True)
@@ -367,53 +399,49 @@ class HTTPClient:
     async def get_clips_download(self) -> INCOMPLETE: ...
 
     # -- Conduits --
-    async def _get_conduits(self) -> GetConduitsResponseT:
+    async def _get_conduits(self) -> GetConduitsResponse:
         route = Route("GET", "eventsub/conduits")
-        return await self.request_json(route)
+        return await self.request_json(route, cls=GetConduitsResponse)
 
     async def get_conduits(self) -> list[Conduit]:
         resp = await self._get_conduits()
         return self.build_model(Conduit, data=resp)
 
-    async def _create_conduits(self, **kwargs: Unpack[CreateConduitsRequestT]) -> CreateConduitsResponseT:
+    async def _create_conduits(self, **kwargs: Unpack[CreateConduitsRequestBodyT]) -> CreateConduitsResponse:
         route = Route("POST", "eventsub/conduits", json=kwargs)
-        return await self.request_json(route)
+        return await self.request_json(route, cls=CreateConduitsResponse)
 
-    async def create_conduits(self, **kwargs: Unpack[CreateConduitsRequestT]) -> list[Conduit]:
+    async def create_conduits(self, **kwargs: Unpack[CreateConduitsRequestBodyT]) -> list[Conduit]:
         resp = await self._create_conduits(**kwargs)
         return self.build_model(Conduit, data=resp)
 
-    async def _update_conduits(self, **kwargs: Unpack[UpdateConduitsRequestT]) -> UpdateConduitsResponseT:
+    async def _update_conduits(self, **kwargs: Unpack[UpdateConduitsRequestBodyT]) -> UpdateConduitsResponse:
         route = Route("PATCH", "eventsub/conduits", json=kwargs)
-        return await self.request_json(route)
+        return await self.request_json(route, cls=UpdateConduitsResponse)
 
-    async def update_conduits(self, **kwargs: Unpack[UpdateConduitsRequestT]) -> list[Conduit]:
-        resp: UpdateConduitsResponseT = await self._update_conduits(**kwargs)
+    async def update_conduits(self, **kwargs: Unpack[UpdateConduitsRequestBodyT]) -> list[Conduit]:
+        resp: UpdateConduitsResponse = await self._update_conduits(**kwargs)
         return self.build_model(Conduit, data=resp)
 
-    async def delete_conduit(self, **kwargs: Unpack[DeleteConduitsRequestT]) -> None:
+    async def delete_conduit(self, **kwargs: Unpack[DeleteConduitRequestQueryT]) -> None:
         # NOTE: 400 Bad Request	The id query parameter is required.
         # NOTE: 401 Unauthenticated	Authorization header required with an app access token.
         # NOTE: 404 Conduit not found; Conduit's owner must match the client ID in the access token.
         route = Route("DELETE", "eventsub/conduits", params=kwargs)
         return await self.request(route)
 
-    async def get_conduit_shards(self, **kwargs: Unpack[GetConduitsShardsRequestT]) -> AsyncIterator[ShardData]:
+    def get_conduit_shards(self, **kwargs: Unpack[GetConduitShardsRequestQueryT]) -> AsyncIterator[GetConduitShardsResponse]:
         route = Route("GET", "eventsub/conduits/shards", params=kwargs)
+        return self.request_paginated(route, cls=GetConduitShardsResponse)
 
-        pages: AsyncIterator[Payload[ShardData]] = self.request_paginated(route)
-        async for page in pages:
-            for shard in page["data"]:
-                yield shard
-
-    async def _update_conduit_shards(self, **kwargs: Unpack[UpdateConduitsShardsRequestT]) -> UpdateConduitsShardsResponseT:
+    async def _update_conduit_shards(self, **kwargs: Unpack[UpdateConduitShardsRequestBodyT]) -> UpdateConduitShardsResponse:
         route = Route("PATCH", "eventsub/conduits/shards", could_404=True, json=kwargs)
 
-        return await self.request_json(route)
+        return await self.request_json(route, cls=UpdateConduitShardsResponse)
 
-    async def update_conduit_shards(self, **kwargs: Unpack[UpdateConduitsShardsRequestT]) -> UpdatedShardPayload:
-        resp: UpdateConduitsShardsResponseT = await self._update_conduit_shards(**kwargs)
-        return UpdatedShardPayload(**resp)
+    async def update_conduit_shards(self, **kwargs: Unpack[UpdateConduitShardsRequestBodyT]) -> UpdatedShardPayload:
+        resp: UpdateConduitShardsResponse = await self._update_conduit_shards(**kwargs)
+        return UpdatedShardPayload(resp)
 
     # -- CCLs --
     async def get_content_classification_labels(self) -> INCOMPLETE: ...
@@ -437,17 +465,19 @@ class HTTPClient:
     async def update_extension_bits_product(self) -> INCOMPLETE: ...
 
     # -- EventSub --
-    async def create_eventsub_subscription(self, **kwargs: Unpack[SubscriptionCreateRequest]) -> SubscriptionResponseT:
+    async def create_eventsub_subscription(
+        self, **kwargs: Unpack[CreateEventSubSubscriptionRequestBodyT]
+    ) -> CreateEventSubSubscriptionResponse:
         route = Route("POST", "eventsub/subscriptions", json=kwargs)
-        return await self.request_json(route)
+        return await self.request_json(route, cls=CreateEventSubSubscriptionResponse)
 
     async def delete_eventsub_subscription(self) -> INCOMPLETE: ...
 
     def _get_eventsub_subscriptions(
-        self, **kwargs: Unpack[GetEventsubSubscriptionsRequestT]
-    ) -> AsyncIterator[SubscriptionResponseT]:
+        self, **kwargs: Unpack[GetEventSubSubscriptionsRequestQueryT]
+    ) -> AsyncIterator[GetEventSubSubscriptionsResponse]:
         route = Route("GET", "eventsub/subscriptions", params=kwargs)
-        return self.request_paginated(route)
+        return self.request_paginated(route, cls=GetEventSubSubscriptionsResponse)
 
     # -- Games --
     async def get_top_games(self) -> INCOMPLETE: ...
