@@ -22,7 +22,6 @@ SOFTWARE.
 """
 
 import asyncio
-import json
 import logging
 import os
 import pathlib
@@ -30,17 +29,7 @@ import sys
 from typing import Any, override
 
 
-__all__ = ("DEFERRED", "INCOMPLETE", "JSON_LOADS", "MISSING", "ColorFormatter", "ColourFormatter", "setup_logging")
-
-
-try:
-    import orjson  # type: ignore
-
-    JSON_LOADS: Any = orjson.loads
-    JSON_DUMPS: Any = orjson.dumps
-except ImportError:
-    JSON_LOADS: Any = json.loads
-    JSON_DUMPS: Any = json.dumps
+__all__ = ("DEFERRED", "INCOMPLETE", "MISSING", "ColorFormatter", "ColourFormatter", "setup_logging")
 
 
 PY_314: bool = sys.version_info >= (3, 14)
