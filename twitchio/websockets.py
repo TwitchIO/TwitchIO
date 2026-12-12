@@ -80,7 +80,7 @@ MAX_KEEP_ALIVE  : int = 600
 KEEP_ALIVE_GRACE: int = 2
 CLEANUP_TIMEOUT : int = 5
 SOFT_RETRIES    : int = 3
-YIELD_INTERVAL  : int = 25
+YIELD_INTERVAL  : int = 15
 # fmt: on
 
 FAIL_CODES: tuple[TwitchWSCloseCode | WSCloseCode, ...] = (
