@@ -30,7 +30,15 @@ import sys
 from typing import Any, override
 
 
-__all__ = ("DEFERRED", "INCOMPLETE", "MISSING", "ColorFormatter", "ColourFormatter", "parse_timestamp", "setup_logging")
+__all__ = (
+    "DEFERRED",
+    "INCOMPLETE",
+    "MISSING",
+    "ColorFormatter",
+    "ColourFormatter",
+    "parse_timestamp",
+    "setup_logging",
+)
 
 
 PY_314: bool = sys.version_info >= (3, 14)
@@ -63,6 +71,22 @@ def parse_timestamp(timestamp: str | int, /) -> datetime.datetime:
         return datetime.datetime.fromisoformat(timestamp)
 
     return datetime.datetime.fromtimestamp(timestamp, tz=datetime.UTC)
+
+
+def _date_to_datetime_with_z(date: datetime.date, /) -> str:
+    """Formats a date as an RFC3339 timestamp at midnight UTC.
+
+    Parameters
+    ----------
+    date: datetime.date
+        The date to format. If this is a :class:`datetime.datetime` the time is ignored.
+
+    Returns
+    -------
+    str
+        The formatted timestamp. E.g. ``2021-10-22T00:00:00Z``.
+    """
+    return f"{date:%Y-%m-%d}T00:00:00Z"
 
 
 def is_docker() -> bool:
