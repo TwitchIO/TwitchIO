@@ -22,6 +22,7 @@ SOFTWARE.
 """
 
 import asyncio
+import datetime
 import logging
 import os
 import pathlib
@@ -29,7 +30,7 @@ import sys
 from typing import Any, override
 
 
-__all__ = ("DEFERRED", "INCOMPLETE", "MISSING", "ColorFormatter", "ColourFormatter", "setup_logging")
+__all__ = ("DEFERRED", "INCOMPLETE", "MISSING", "ColorFormatter", "ColourFormatter", "parse_timestamp", "setup_logging")
 
 
 PY_314: bool = sys.version_info >= (3, 14)
@@ -43,6 +44,25 @@ DEFERRED = sentinel("DEFERRED")
 
 # ty doesn't allow "..." as type expressions; INCOMPLETE replaces the "..." placeholder...
 type INCOMPLETE = Any
+
+
+def parse_timestamp(timestamp: str | int, /) -> datetime.datetime:
+    """Parses a timestamp from Twitch to a timezone aware datetime object.
+
+    Parameters
+    ----------
+    timestamp: str | int
+        The ISO8601 timestamp, or Unix timestamp in seconds, to be parsed.
+
+    Returns
+    -------
+    datetime.datetime
+        The parsed datetime object.
+    """
+    if isinstance(timestamp, str):
+        return datetime.datetime.fromisoformat(timestamp)
+
+    return datetime.datetime.fromtimestamp(timestamp, tz=datetime.UTC)
 
 
 def is_docker() -> bool:
