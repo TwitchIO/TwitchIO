@@ -21,62 +21,49 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
-from typing import Literal, TypedDict
-
-from .eventsub import ShardUpdateRequest
+import msgspec
 
 
-class Payload[T](TypedDict):
-    data: list[T]
+__all__ = (
+    "OidcAuthorizationCodeTokenResponse",
+    "OidcConfigurationResponse",
+    "UserInfoResponse",
+)
 
 
-# ---- OAUTH ----
-class OAuthValidateResponseT(TypedDict):
-    client_id: str
-    login: str | None  # User | App
-    scopes: list[str]
-    user_id: str | None  # User | App
-    expires_in: int
+class OidcConfigurationResponse(msgspec.Struct, kw_only=True):
+    authorization_endpoint: str
+    claims_parameter_supported: bool
+    claims_supported: list[str]
+    id_token_signing_alg_values_supported: list[str]
+    issuer: str
+    jwks_uri: str
+    response_types_supported: list[str]
+    scopes_supported: list[str]
+    subject_types_supported: list[str]
+    token_endpoint: str
+    token_endpoint_auth_methods_supported: list[str]
+    userinfo_endpoint: str
 
 
-class OAuthRefreshResponseT(TypedDict):
+class OidcAuthorizationCodeTokenResponse(msgspec.Struct, kw_only=True):
     access_token: str
     expires_in: int
+    id_token: str
     refresh_token: str
     scope: list[str]
-    token_type: Literal["bearer"]
+    token_type: str
 
 
-class OAuthClientCredentialsResponseT(TypedDict):
-    access_token: str
-    expires_in: int
-    token_type: Literal["bearer"]
-
-
-class OAuthAuthFlowResponseT(TypedDict):
-    access_token: str
-    expires_in: int
-    refresh_token: str
-    scope: list[str]
-    token_type: Literal["bearer"]
-
-
-# ---- CONDUITS ----
-class ConduitsDataT(TypedDict):
-    id: str
-    shard_count: int
-
-
-class UpdateConduitsShardsError(TypedDict):
-    id: str
-    message: str
-    code: Literal["invalid_parameter", "internal_error"]
-
-
-class UpdateConduitsShardsResponseT(Payload[ShardUpdateRequest]):
-    errors: list[UpdateConduitsShardsError]
-
-
-type UpdateConduitsResponseT = Payload[ConduitsDataT]
-type GetConduitsResponseT = Payload[ConduitsDataT]
-type CreateConduitsResponseT = Payload[ConduitsDataT]
+class UserInfoResponse(msgspec.Struct, kw_only=True):
+    aud: str
+    exp: int
+    iat: int
+    iss: str
+    sub: str
+    azp: str | None = None
+    email: str | None = None
+    email_verified: bool | None = None
+    picture: str | None = None
+    preferred_username: str | None = None
+    updated_at: str | None = None

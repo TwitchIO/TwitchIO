@@ -33,7 +33,7 @@ type ParamMappingInputT = Mapping[str, Any]
 class APIRequestKwargs(TypedDict, total=False):
     headers: dict[str, str]
     data: dict[str, Any]
-    params: ParamMappingInputT
+    params: Any
     json: Any
     token_for: Any  # TODO
 
