@@ -6,7 +6,12 @@
 
 .. raw:: html
 
-   <img src="https://raw.githubusercontent.com/TwitchIO/TwitchIO/main/logo.png" class="indexLogo"></img>
+   <div class="light-only">
+     <img class="indexLogo" src="_static/twitchio-on-light.svg" alt="TwitchIO" style="width: min(100%, 420px); height: auto;">
+   </div>
+   <div class="dark-only">
+     <img class="indexLogo" src="_static/twitchio-on-dark.svg" alt="TwitchIO" style="width: min(100%, 420px); height: auto;">
+   </div>
 
 
 TwitchIO - Documentation

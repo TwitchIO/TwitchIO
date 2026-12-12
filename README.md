@@ -1,4 +1,10 @@
-![](https://raw.githubusercontent.com/TwitchIO/TwitchIO/main/logo.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/TwitchIO/TwitchIO/main/docs/_static/twitchio-on-dark.svg">
+    <img alt="TwitchIO" width="360" src="https://raw.githubusercontent.com/TwitchIO/TwitchIO/main/docs/_static/twitchio-on-light.svg">
+  </picture>
+</p>
+
 [![](https://img.shields.io/badge/Python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue.svg)](https://www.python.org)
 ![Pyright Strict](https://img.shields.io/badge/Pyright-Strict-b8dbb4)
 ![GitHub License](https://img.shields.io/github/license/TwitchIO/twitchio)

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="528" height="112" viewBox="0 0 528 112" role="img" aria-label="TwitchIO">
+<g transform="translate(5 6)">
+<g fill-rule="evenodd">
+<path fill="#7024E8" d="M4 55V23L17 10H71L85 -4H98V23L86 35H49L29 55ZM19 22H32V43H19Z"/>
+<path fill="#A25BFB" transform="rotate(180 51 50)" d="M4 55V23L17 10H71L85 -4H98V23L86 35H49L29 55ZM19 22H32V43H19Z"/>
+</g>
+</g>
+<g transform="translate(122 21)">
+<g fill="#191622" fill-rule="evenodd">
+<path transform="translate(0)" d="M0 0H57V14H36.5V70H20.5V14H0Z"/>
+<path transform="translate(43)" d="M0 19H15.5L23.6 51.3L33.3 19H46.3L56 51.3L64.2 19H79.5L64.1 70H48.7L39.6 40.6L30.6 70H15.2Z"/>
+<path transform="translate(128)" d="M0 19H15V70H0Z M0 -3H15V12H0Z"/>
+<path transform="translate(149)" d="M8 6H23V19H35V32H23V53L27 57H35V70H18L8 60V32H0V19H8Z"/>
+<path transform="translate(192)" d="M0 32L13 19H39L50 30L40 40L32 32H20L15 37V52L20 57H32L40 49L50 59L39 70H13L0 57Z"/>
+<path transform="translate(249)" d="M0 -2H15V25L21 19H40L51 30V70H36V36L32 32H20L15 37V70H0Z"/>
+<path transform="translate(310)" fill="#191622" d="M0 0H16V70H0Z"/>
+<path transform="translate(333)" fill="#191622" d="M17 0H54L69 15V55L54 70H17L2 55V15ZM24 14L18 20V50L24 56H47L53 50V20L47 14Z"/>
+</g>
+</g>
+</svg>

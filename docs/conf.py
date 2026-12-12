@@ -76,11 +76,11 @@ html_last_updated_fmt = "%b %d, %Y"
 html_theme_options = dict(
     project_name="TwitchIO - Documentation",
     github_url="https://github.com/TwitchIO/TwitchIO/tree/main/docs/",
-    logo="logo.png",
+    logo="twitchio-on-dark.svg",
     logo_alt="TwitchIO",
-    logo_height=120,
+    logo_height=35,
     logo_url="/",
-    logo_width=120,
+    logo_width=165,
     footer_links=",".join(
         [
             "GitHub|https://github.com/TwitchIO/TwitchIO",
