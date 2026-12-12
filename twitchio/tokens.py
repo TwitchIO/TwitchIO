@@ -22,12 +22,12 @@ SOFTWARE.
 """
 
 import asyncio
-import copy
 import pathlib
 from typing import Any, NotRequired, Protocol, TypedDict, override
 lazy from collections.abc import MutableMapping
 
-from .utils import INCOMPLETE, JSON_DUMPS, JSON_LOADS
+from ._spec import dump_spec, load_spec
+lazy from .utils import INCOMPLETE
 
 
 class TokenDictT(TypedDict):
@@ -60,7 +60,7 @@ class BaseTokenManager(TokenManagerProtocol):
 
     @override
     async def save(self, *, override: bool = True) -> None:
-        tokens = copy.deepcopy(self.tokens)
+        data = dump_spec(self.tokens)
         cwd = pathlib.Path.cwd()
         fp = cwd / ".__tio__.tokens.json"
 
@@ -68,9 +68,7 @@ class BaseTokenManager(TokenManagerProtocol):
             return
 
         async with self._lock:
-            with fp.open("w", encoding="utf-8") as f:
-                f.write(JSON_DUMPS(tokens))
-
+            fp.write_bytes(data)
             fp.chmod(0o600)
 
     @override
@@ -83,15 +81,15 @@ class BaseTokenManager(TokenManagerProtocol):
 
         async with self._lock:
             with fp.open("r", encoding="utf-8") as f:
-                self.tokens.update(JSON_LOADS(f.read()))
+                self.tokens.update(load_spec(f.read()))
 
     @override
     async def add(self, data: Any, *, user_id: str) -> None:
         new: TokenDictT = {
             "user_id": user_id,
-            "access_token": data["access_token"],
-            "refresh_token": data["refresh_token"],
-            "expires_in": data.get("expires_in"),
+            "access_token": data.access_token,
+            "refresh_token": data.refresh_token,
+            "expires_in": data.expires_in,
         }
         self.tokens[user_id] = new
 
