@@ -189,9 +189,9 @@ class Client:
     async def fetch_games(
         self,
         *,
-        ids: NonStrSequenceOrSet[str] | None = None,
-        names: NonStrSequenceOrSet[str] | None = None,
-        igdb_ids: NonStrSequenceOrSet[str] | None = None,
+        ids: NonStrSequenceOrSet[str] = (),
+        names: NonStrSequenceOrSet[str] = (),
+        igdb_ids: NonStrSequenceOrSet[str] = (),
     ) -> list[Game]:
         """Fetch games by their ID, name or IGDB ID.
 
@@ -199,11 +199,11 @@ class Client:
 
         Parameters
         ----------
-        ids: NonStrSequenceOrSet[str] | None
+        ids: NonStrSequenceOrSet[str]
             The IDs of the games to fetch.
-        names: NonStrSequenceOrSet[str] | None
+        names: NonStrSequenceOrSet[str]
             The names of the games to fetch. Each must exactly match the game's title.
-        igdb_ids: NonStrSequenceOrSet[str] | None
+        igdb_ids: NonStrSequenceOrSet[str]
             The `IGDB <https://www.igdb.com/>`_ IDs of the games to fetch.
 
         Returns
@@ -216,7 +216,7 @@ class Client:
         ValueError
             No IDs or names were provided, or more than ``100`` were provided in total.
         """
-        params: GetGamesRequestQueryT = {"id": list(ids or ()), "name": list(names or ()), "igdb_id": list(igdb_ids or ())}
+        params: GetGamesRequestQueryT = {"id": ids, "name": names, "igdb_id": igdb_ids}
 
         if not 1 <= len(params["id"]) + len(params["name"]) + len(params["igdb_id"]) <= 100:
             raise ValueError("Between 1 and 100 'ids', 'names' and 'igdb_ids' must be provided in total.")

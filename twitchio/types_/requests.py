@@ -24,6 +24,8 @@ SOFTWARE.
 from typing import Any, NotRequired, TypedDict
 lazy from collections.abc import Mapping
 
+from twitchio.types_.core import NonStrSequenceOrSet
+
 
 class GetAdScheduleRequestQueryT(TypedDict):
     broadcaster_id: str
@@ -858,9 +860,9 @@ class SetExtensionRequiredConfigurationRequestT(TypedDict):
 
 
 class GetGamesRequestQueryT(TypedDict):
-    id: NotRequired[list[str]]
-    name: NotRequired[list[str]]
-    igdb_id: NotRequired[list[str]]
+    id: NotRequired[NonStrSequenceOrSet[str]]
+    name: NotRequired[NonStrSequenceOrSet[str]]
+    igdb_id: NotRequired[NonStrSequenceOrSet[str]]
 
 
 class GetGamesRequestT(TypedDict):
