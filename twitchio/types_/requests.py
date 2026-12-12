@@ -858,9 +858,9 @@ class SetExtensionRequiredConfigurationRequestT(TypedDict):
 
 
 class GetGamesRequestQueryT(TypedDict):
-    id: NotRequired[str]
-    name: NotRequired[str]
-    igdb_id: NotRequired[str]
+    id: NotRequired[list[str]]
+    name: NotRequired[list[str]]
+    igdb_id: NotRequired[list[str]]
 
 
 class GetGamesRequestT(TypedDict):

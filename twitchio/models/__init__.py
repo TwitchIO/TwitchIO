@@ -24,5 +24,6 @@ SOFTWARE.
 from .ads import *
 from .analytics import *
 from .conduits import *
+from .game import *
 from .message import *
 from .oauth import *

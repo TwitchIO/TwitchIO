@@ -36,18 +36,19 @@ from .enums import SubscriptionType, TransportMethod
 from .eventsub import Subscription
 from .exceptions import *
 from .http import HTTPClient
+from .models.game import Game
 from .tokens import BaseTokenManager
 from .utils import DEFERRED, MISSING
 from .websockets import WebsocketManager
 
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import AsyncIterator, Callable, Sequence
 
     from twitchio.eventsub.conditions import AnyCondition
     from twitchio.models.conduits import Conduit
     from twitchio.spec.api.eventsub import GetEventSubSubscriptionsResponseData
-    from twitchio.types_.requests import CreateEventSubSubscriptionRequestBodyT
+    from twitchio.types_.requests import CreateEventSubSubscriptionRequestBodyT, GetGamesRequestQueryT
 
     # from .spec.import SubscriptionCreateRequest, SubscriptionResponseT
     from .models.message import Message
@@ -182,6 +183,64 @@ class Client:
         finally:
             _unregister_client(self)
             self.__stop_event.set()
+
+    # Games
+    async def fetch_games(
+        self,
+        *,
+        ids: Sequence[str] | None = None,
+        names: Sequence[str] | None = None,
+        igdb_ids: Sequence[str] | None = None,
+    ) -> list[Game]:
+        """Fetch games by their ID, name or IGDB ID.
+
+        At least one ID or name is required, and up to ``100`` can be provided in total.
+
+        Parameters
+        ----------
+        ids: Sequence[str] | None
+            The IDs of the games to fetch.
+        names: Sequence[str] | None
+            The names of the games to fetch. Each must exactly match the game's title.
+        igdb_ids: Sequence[str] | None
+            The `IGDB <https://www.igdb.com/>`_ IDs of the games to fetch.
+
+        Returns
+        -------
+        list[Game]
+            The games that were found. Games that could not be found are not included.
+
+        Raises
+        ------
+        ValueError
+            No IDs or names were provided, or more than ``100`` were provided in total.
+        """
+        params: GetGamesRequestQueryT = {"id": list(ids or ()), "name": list(names or ()), "igdb_id": list(igdb_ids or ())}
+
+        if not 1 <= len(params["id"]) + len(params["name"]) + len(params["igdb_id"]) <= 100:
+            raise ValueError("Between 1 and 100 'ids', 'names' and 'igdb_ids' must be provided in total.")
+
+        resp = await self._http.get_games(**params)
+        return self._http.build_model(Game, data=resp)
+
+    async def fetch_top_games(self, *, max_results: int | None = None) -> AsyncIterator[Game]:
+        """Fetch the games with the most current viewers, in descending order.
+
+        Parameters
+        ----------
+        max_results: int | None
+            The maximum number of games to fetch. Defaults to ``None``, which fetches all available games.
+
+        Yields
+        ------
+        Game
+            A game, ordered by its number of viewers.
+        """
+        first = 100 if max_results is None else max(1, min(max_results, 100))
+
+        async for page in self._http.get_top_games(first=first, max_results=max_results):
+            for game in self._http.build_model(Game, data=page):
+                yield game
 
     async def _subscribe(
         self,

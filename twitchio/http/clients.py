@@ -69,6 +69,8 @@ if TYPE_CHECKING:
         GetEventSubSubscriptionsRequestQueryT,
         GetExtensionAnalyticsRequestQueryT,
         GetGameAnalyticsRequestQueryT,
+        GetGamesRequestQueryT,
+        GetTopGamesRequestQueryT,
         RefreshTokenRequestT,
         RevokeTokenRequestT,
         SnoozeNextAdRequestQueryT,
@@ -545,8 +547,15 @@ class HTTPClient:
         return self.request_paginated(route, cls=GetEventSubSubscriptionsResponse)
 
     # -- Games --
-    async def get_top_games(self) -> INCOMPLETE: ...
-    async def get_games(self) -> INCOMPLETE: ...
+    def get_top_games(
+        self, *, max_results: int | None = None, **kwargs: Unpack[GetTopGamesRequestQueryT]
+    ) -> AsyncIterator[GetTopGamesResponse]:
+        route = Route("GET", "games/top", max_results=max_results, params=kwargs)
+        return self.request_paginated(route, cls=GetTopGamesResponse)
+
+    async def get_games(self, **kwargs: Unpack[GetGamesRequestQueryT]) -> GetGamesResponse:
+        route = Route("GET", "games", params=kwargs)
+        return await self.request_json(route, cls=GetGamesResponse)
 
     # -- Goals --
     async def get_creator_goals(self) -> INCOMPLETE: ...
