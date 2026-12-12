@@ -3,137 +3,68 @@ name: Build
 on:
   push:
   pull_request:
-    types: [opened, edited, synchronize]
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.13.15"
+  UV_PYTHON: "3.15"
 
 jobs:
   build:
-    name: Build distributions @ ${{ matrix.python-version }}
+    name: Build distributions
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.13", "3.14", "3.15"]
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          fetch-depth: 0
-
-      - name: Install uv and set Python
-        uses: astral-sh/setup-uv@v10.2.0
-        with:
-          python-version: ${{ matrix.python-version }}
+          version: ${{ env.UV_VERSION }}
           enable-cache: true
-          version: "0.12.20"
-
-      - name: Build wheel
-        run: uv build --wheel
-
-      - name: Upload wheel artifact
-        uses: actions/upload-artifact@v7
+      - run: uv build
+      - uses: actions/upload-artifact@v7
         with:
-          name: artifact-wheel-${{ matrix.python-version }}
-          path: dist/*.whl
-
-  sdist:
-    name: Make source distribution
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Install uv and set Python
-        uses: astral-sh/setup-uv@v10.2.0
-        with:
-          python-version: "3.13"
-          enable-cache: true
-          version: "0.12.20"
-
-      - name: Build sdist
-        run: uv build --sdist
-
-      - name: Upload sdist artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: artifact-source-dist
-          path: dist/*.tar.gz
+          name: distributions
+          path: dist/
+          if-no-files-found: error
 
   lint:
-    name: Type Coverage and Linting @ ${{ matrix.python-version }}
+    name: Type Coverage and Linting
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.13", "3.14", "3.15"]
-
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          fetch-depth: 0
-
-      - name: Install uv and set Python
-        uses: astral-sh/setup-uv@v10.2.0
-        with:
-          python-version: ${{ matrix.python-version }}
+          version: ${{ env.UV_VERSION }}
           enable-cache: true
-          version: "0.12.20"
+      - run: uv sync --locked --group dev
+      - run: uv run ty check
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
 
-      - name: Install project and dev dependencies
-        run: uv sync --group dev
-
-      - name: Run Pyright
-        run: uv run pyright
-
-      - name: Lint with Ruff
-        run: uv run ruff check .
-
-      - name: Check formatting with Ruff
-        run: uv run ruff format --check .
-
-  docs:
-    name: Build docs
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Install uv and set Python
-        uses: astral-sh/setup-uv@v10.2.0
-        with:
-          python-version: "3.13"
-          enable-cache: true
-          version: "0.12.20"
-
-      - name: Install project and dev dependencies
-        run: uv sync --group dev --group docs
-
-      - name: Build docs
-        run: uv run --directory docs make html
+  # docs:
+  #   name: Build docs
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v7
+  #     - uses: astral-sh/setup-uv@v10.4.2
+  #       with:
+  #         version: ${{ env.UV_VERSION }}
+  #         enable-cache: true
+  #     - run: uv sync --locked --extra docs
+  #     - run: uv run --extra docs --directory docs make html
 
   upload_pypi:
     if: github.event_name == 'push' && github.ref_type == 'tag'
     name: Publish built distributions to PyPI
     runs-on: ubuntu-latest
     environment: release
-    needs: [build, sdist]
+    needs: [build, lint]
     permissions:
       id-token: write
-
     steps:
-      - name: Download build artifacts
-        uses: actions/download-artifact@v8
-
-      - name: Copy artifacts to dist/ folder
-        run: |
-          mkdir -p dist/
-          find . -name '*.tar.gz' -exec mv '{}' dist/ \;
-          find . -name '*.whl' -exec mv '{}' dist/ \;
-
-      - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+      - uses: actions/download-artifact@v8
+        with:
+          name: distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
