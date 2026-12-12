@@ -28,7 +28,6 @@ from twitchio.models.base import BaseModel
 
 
 if TYPE_CHECKING:
-
     from .spec.eventsub import NotificationMessage
 
 import msgspec
