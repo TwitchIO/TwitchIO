@@ -64,10 +64,13 @@ if TYPE_CHECKING:
         CreateEventSubSubscriptionRequestBodyT,
         DeleteConduitRequestQueryT,
         DeleteCustomPowerUpRequestQueryT,
+        GetAdScheduleRequestQueryT,
         GetConduitShardsRequestQueryT,
         GetEventSubSubscriptionsRequestQueryT,
         RefreshTokenRequestT,
         RevokeTokenRequestT,
+        SnoozeNextAdRequestQueryT,
+        StartCommercialRequestBodyT,
         UpdateConduitShardsRequestBodyT,
         UpdateConduitsRequestBodyT,
         UpdateCustomPowerUpRequestBodyT,
@@ -341,9 +344,17 @@ class HTTPClient:
         return PKCEData(code_challenge=challenge, code_verifier=verifier, state=state, expires=expires)
 
     # -- Ads --
-    async def start_commercial(self) -> INCOMPLETE: ...
-    async def get_ad_schedule(self) -> INCOMPLETE: ...
-    async def snooze_next_ad(self) -> INCOMPLETE: ...
+    async def start_commercial(self, **kwargs: Unpack[StartCommercialRequestBodyT]) -> StartCommercialResponse:
+        route = Route("POST", "channels/commercial", could_404=True, json=kwargs)
+        return await self.request_json(route, cls=StartCommercialResponse)
+
+    async def get_ad_schedule(self, **kwargs: Unpack[GetAdScheduleRequestQueryT]) -> GetAdScheduleResponse:
+        route = Route("GET", "channels/ads", could_404=True, params=kwargs)
+        return await self.request_json(route, cls=GetAdScheduleResponse)
+
+    async def snooze_next_ad(self, **kwargs: Unpack[SnoozeNextAdRequestQueryT]) -> SnoozeNextAdResponse:
+        route = Route("POST", "channels/ads/schedule/snooze", could_404=True, params=kwargs)
+        return await self.request_json(route, cls=SnoozeNextAdResponse)
 
     # -- Analytics --
     async def get_extension_analytics(self) -> INCOMPLETE: ...

@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Never, override
 
 from ..exceptions import BroadcasterActionError
 from ..utils import INCOMPLETE, MISSING
+from .ads import AdSchedule, CommercialStart, SnoozeAd
 from .base import IdentifiableBaseModel, model_transform
 
 
@@ -45,7 +46,7 @@ class PartialUser(IdentifiableBaseModel):
         name: str | MISSING = MISSING,
         display_name: str | MISSING = MISSING,
     ) -> None:
-        self.id = id
+        self.id: str = id
         self.login = login if login is not MISSING else name
         self.display_name = display_name
 
@@ -53,11 +54,50 @@ class PartialUser(IdentifiableBaseModel):
             self.login = self.display_name.lower()
 
     # Ads
-    async def start_commercial(self) -> INCOMPLETE: ...
+    async def start_commercial(self, *, length: int) -> CommercialStart:
+        """Start a commercial on this channel.
 
-    async def fetch_ad_schedule(self) -> INCOMPLETE: ...
+        The broadcaster must be a partner or affiliate and currently live. Requires the ``channel:edit:commercial`` scope.
 
-    async def snooze_next_ad(self) -> INCOMPLETE: ...
+        Parameters
+        ----------
+        length: int
+            The length of the commercial, in seconds. Twitch caps this to the channel's maximum ad break length, which is
+            ``180`` seconds for most channels.
+
+        Returns
+        -------
+        CommercialStart
+            The length of the commercial and how long to wait before starting another.
+        """
+        resp = await self._http.start_commercial(broadcaster_id=self.id, length=length)
+        return self._http.build_model(CommercialStart, data=resp.data[0], key=None)
+
+    async def fetch_ad_schedule(self) -> AdSchedule:
+        """Fetch the ad schedule of this channel.
+
+        Requires the ``channel:read:ads`` scope.
+
+        Returns
+        -------
+        AdSchedule
+            The ad schedule of this channel.
+        """
+        resp = await self._http.get_ad_schedule(broadcaster_id=self.id)
+        return self._http.build_model(AdSchedule, data=resp.data[0], key=None)
+
+    async def snooze_next_ad(self) -> SnoozeAd:
+        """Push back the next scheduled mid-roll ad on this channel by 5 minutes.
+
+        The channel must be live with an upcoming scheduled ad. Requires the ``channel:manage:ads`` scope.
+
+        Returns
+        -------
+        SnoozeAd
+            The remaining snoozes and the new time of the next ad.
+        """
+        resp = await self._http.snooze_next_ad(broadcaster_id=self.id)
+        return self._http.build_model(SnoozeAd, data=resp.data[0], key=None)
 
     # Analytics
     async def fetch_extension_analytics(self) -> INCOMPLETE: ...

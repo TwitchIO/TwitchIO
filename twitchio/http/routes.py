@@ -493,7 +493,8 @@ class RequestManager:
 
         elif no_app or self._prefers_user:
             moderator = route.params.get("moderator_id", "")
-            broadcaster = route.params.get("broadcaster_id", "")
+            # Some endpoints (E.g. Start Commercial) only accept the broadcaster in the body...
+            broadcaster = route.params.get("broadcaster_id") or route.json.get("broadcaster_id", "")
 
             container = self._tokens.get(moderator) if moderator else self._tokens.get(broadcaster)
 
