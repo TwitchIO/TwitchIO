@@ -16,6 +16,7 @@ Changelog
             - Added ``PKCEData`` to ``twitchio.authentication``.
         - Added ``TTLCache`` to ``twitchio.utils``. This is a FIFO cache with time based expiry.
         - Added :attr:`~twitchio.Video.duration_seconds` to :class:`~twitchio.Video`, which returns the video's duration in seconds.
+        - Added :attr:`~twitchio.UserSubscription.free_trial` to :class:`~twitchio.UserSubscription` and :class:`~twitchio.BroadcasterSubscription`.
     - Changes
         - Removed the 200 character ``prompt`` limit check in :meth:`~twitchio.PartialUser.create_custom_reward`, :meth:`~twitchio.PartialUser.update_custom_reward` and :meth:`~twitchio.CustomReward.update`, as Twitch no longer enforces it.
         - ``status`` is now optional in :meth:`~twitchio.CustomReward.fetch_redemptions` when ``ids`` is provided.
@@ -33,6 +34,7 @@ Changelog
 - twitchio.eventsub
     - Additions
         - Added ``blocked_link`` as a possible :attr:`~twitchio.AutomodMessageHold.reason` for :class:`~twitchio.AutomodMessageHold` and :class:`~twitchio.AutomodMessageUpdate` (V2). When present, :attr:`~twitchio.AutomodMessageHold.blocked_terms` is populated.
+        - Added ``free_trial`` to :class:`~twitchio.ChannelSubscribe`, :class:`~twitchio.ChannelSubscriptionEnd`, :class:`~twitchio.ChatSub` and :class:`~twitchio.ChatResub`.
     - Changes
         - :attr:`~twitchio.AutomodMessageUpdate.status` is now typed and documented as ``approved`` or ``denied`` (lowercase), matching what Twitch sends. ``Expired`` has been removed.
     - Bug fixes

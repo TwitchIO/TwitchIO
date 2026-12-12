@@ -496,6 +496,7 @@ class CustomPowerupRedemptionAddEvent(BroadcasterUserEvent):
 class ChatSubData(TypedDict):
     sub_tier: Literal["1000", "2000", "3000"]
     is_prime: bool
+    is_free_trial: bool
     duration_months: int
 
 
@@ -506,6 +507,7 @@ class ChatResubData(TypedDict):
     sub_tier: Literal["1000", "2000", "3000"]
     is_prime: bool
     is_gift: bool
+    is_free_trial: bool
     gifter_is_anonymous: bool | None
     gifter_user_id: str | None
     gifter_user_name: str | None
@@ -698,11 +700,13 @@ class ChannelSharedChatSessionEndEvent(BaseSharedChatSessionData): ...
 class ChannelSubscribeEvent(BroadcasterUserEvent):
     tier: Literal["1000", "2000", "3000"]
     is_gift: bool
+    is_free_trial: bool
 
 
 class ChannelSubscriptionEndEvent(BroadcasterUserEvent):
     tier: Literal["1000", "2000", "3000"]
     is_gift: bool
+    is_free_trial: bool
 
 
 class ChannelSubscriptionGiftEvent(BaseBroadcasterEvent):

@@ -53,6 +53,8 @@ class UserSubscription:
         The broadcaster being subscribed to.
     gift: bool
         A Boolean value that determines whether the subscription is a gift subscription. Is ``True`` if the subscription was gifted.
+    free_trial: bool
+        Whether the subscription is currently in a free trial. Is ``False`` once the user pays for the subscription.
     tier: typing.Literal["1000", "2000", "3000"]
         The type of subscription. Possible values are:
 
@@ -66,6 +68,7 @@ class UserSubscription:
 
     __slots__ = (
         "broadcaster",
+        "free_trial",
         "gift",
         "gifter",
         "tier",
@@ -78,6 +81,7 @@ class UserSubscription:
             data["broadcaster_id"], data["broadcaster_login"], data["broadcaster_name"], http=http
         )
         self.gift: bool = bool(data["is_gift"])
+        self.free_trial: bool = bool(data["is_free_trial"])
         self.tier: Literal["1000", "2000", "3000"] = data["tier"]
         _gifter_id, _gifter_login, _gifter_display_name = (
             data.get("gifter_id"),
@@ -108,6 +112,8 @@ class BroadcasterSubscription(UserSubscription):
         The broadcaster being subscribed to.
     gift: bool
         A Boolean value that determines whether the subscription is a gift subscription. Is ``True`` if the subscription was gifted.
+    free_trial: bool
+        Whether the subscription is currently in a free trial. Is ``False`` once the user pays for the subscription.
     tier: typing.Literal["1000", "2000", "3000"]
         The type of subscription. Possible values are:
 

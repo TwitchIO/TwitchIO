@@ -1636,6 +1636,7 @@ class BroadcasterSubscriptionsResponseData(TypedDict):
     gifter_id: str
     gifter_login: str
     gifter_name: str
+    is_free_trial: bool
     is_gift: bool
     plan_name: str
     tier: Literal["1000", "2000", "3000"]
@@ -1657,6 +1658,7 @@ class CheckUserSubscriptionResponseData(TypedDict):
     gifter_id: str | None
     gifter_login: str | None
     gifter_name: str | None
+    is_free_trial: bool
     is_gift: bool
     tier: Literal["1000", "2000", "3000"]
 

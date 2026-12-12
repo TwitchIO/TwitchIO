@@ -1686,13 +1686,17 @@ class ChatSub:
         Indicates if the subscription was obtained through Amazon Prime.
     months: int
         The number of months the subscription is for.
+    free_trial: bool
+        Whether the notice is for the start of a free trial. A trial start is usually a ``sub`` notice,
+        but is a ``resub`` notice if the user previously subscribed to the channel through Prime or a gift.
     """
 
-    __slots__ = ("months", "prime", "tier")
+    __slots__ = ("free_trial", "months", "prime", "tier")
 
     def __init__(self, data: ChatSubData) -> None:
         self.tier: Literal["1000", "2000", "3000"] = data["sub_tier"]
         self.prime: bool = bool(data["is_prime"])
+        self.free_trial: bool = bool(data["is_free_trial"])
         self.months: int = int(data["duration_months"])
 
     def __repr__(self) -> str:
@@ -1733,11 +1737,15 @@ class ChatResub:
         Whether or not the gift was anonymous.
     gifter: PartialUser | None
         The user who gifted the subscription.
+    free_trial: bool
+        Whether the notice is for the start of a free trial. A trial start is usually a ``sub`` notice,
+        but is a ``resub`` notice if the user previously subscribed to the channel through Prime or a gift.
     """
 
     __slots__ = (
         "anonymous",
         "cumulative_months",
+        "free_trial",
         "gift",
         "gifter",
         "months",
@@ -1750,6 +1758,7 @@ class ChatResub:
         self.tier: Literal["1000", "2000", "3000"] = data["sub_tier"]
         self.prime: bool = bool(data["is_prime"])
         self.gift: bool = bool(data["is_gift"])
+        self.free_trial: bool = bool(data["is_free_trial"])
         self.months: int = int(data["duration_months"])
         self.cumulative_months: int = int(data["cumulative_months"])
         self.streak_months: int | None = int(data["streak_months"]) if data["streak_months"] is not None else None
@@ -1758,7 +1767,7 @@ class ChatResub:
         )
         gifter = data.get("gifter_user_id")
         self.gifter: PartialUser | None = (
-            PartialUser(str(data["gifter_user_id"]), data["gifter_user_login"], data["gifter_user_name"], http=http)
+            PartialUser(gifter, data["gifter_user_login"], data["gifter_user_name"], http=http)
             if gifter is not None
             else None
         )
@@ -2596,12 +2605,15 @@ class ChannelSubscribe(_ResponderEvent):
         The tier of the subscription. Valid values are 1000, 2000, and 3000.
     gift: bool
         Whether the subscription is a gift.
+    free_trial: bool
+        Whether the notification is for the start of a free trial.
     """
 
     subscription_type = "channel.subscribe"
 
     __slots__ = (
         "broadcaster",
+        "free_trial",
         "gift",
         "tier",
         "user",
@@ -2614,6 +2626,7 @@ class ChannelSubscribe(_ResponderEvent):
         self.user: PartialUser = PartialUser(payload["user_id"], payload["user_login"], payload["user_name"], http=http)
         self.tier: Literal["1000", "2000", "3000"] = payload["tier"]
         self.gift: bool = bool(payload["is_gift"])
+        self.free_trial: bool = bool(payload["is_free_trial"])
 
     def __repr__(self) -> str:
         return f"<ChannelSubscribe broadcaster={self.broadcaster} user={self.user} tier={self.tier} gift={self.gift}>"
@@ -2633,12 +2646,16 @@ class ChannelSubscriptionEnd(_ResponderEvent):
         The tier of the subscription that ended. Valid values are 1000, 2000, and 3000.
     gift: bool
         Whether the subscription was a gift.
+    free_trial: bool
+        Whether the subscription that ended was a free trial the user never paid for.
+        Is ``False`` if the user paid at least once, including a trial that converted and was later refunded.
     """
 
     subscription_type = "channel.subscription.end"
 
     __slots__ = (
         "broadcaster",
+        "free_trial",
         "gift",
         "tier",
         "user",
@@ -2651,6 +2668,7 @@ class ChannelSubscriptionEnd(_ResponderEvent):
         self.user: PartialUser = PartialUser(payload["user_id"], payload["user_login"], payload["user_name"], http=http)
         self.tier: Literal["1000", "2000", "3000"] = payload["tier"]
         self.gift: bool = bool(payload["is_gift"])
+        self.free_trial: bool = bool(payload["is_free_trial"])
 
     def __repr__(self) -> str:
         return f"<ChannelSubscriptionEnd broadcaster={self.broadcaster} user={self.user} tier={self.tier} gift={self.gift}>"
