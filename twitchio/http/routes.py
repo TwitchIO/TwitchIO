@@ -41,7 +41,8 @@ if TYPE_CHECKING:
 
     from aiohttp import ClientResponse
 
-    from twitchio.types_.responses import OAuthRefreshResponseT
+    from twitchio.models.oauth import OAuthClientCredentialsPayload
+    from twitchio.spec.authentication import RefreshTokenResponse
 
     from ..tokens import TokenManagerProtocol
     from ..types_.http import APIRequestKwargs, HTTPMethodT, ParamMappingInputT, ParamMappingT
@@ -328,10 +329,10 @@ class TokenContainer:
     def __int__(self) -> int:
         return self.expires if self.expires is not None else -1
 
-    def update(self, data: OAuthRefreshResponseT) -> None:
-        self.token = data["access_token"]
-        self.refresh = data["refresh_token"]
-        self.expires = data["expires_in"]
+    def update(self, data: RefreshTokenResponse) -> None:
+        self.token = data.access_token
+        self.refresh = data.refresh_token
+        self.expires = data.expires_in
 
 
 class RequestManager:
@@ -389,7 +390,7 @@ class RequestManager:
 
         LOGGER.debug("Setting Client Credentials via %s.", type(self).__name__)
 
-        resp = await self._client.oauth_fetch_client_credentials(
+        resp: OAuthClientCredentialsPayload = await self._client.oauth_fetch_client_credentials(
             client_id=self._client._client_id,
             client_secret=self._client._client_secret,
             grant_type="client_credentials",
@@ -462,11 +463,12 @@ class RequestManager:
             if container.token != used:
                 return True
 
+            assert container.refresh is not None
             resp = await self._client._oauth_refresh(
                 client_id=self._client._client_id,
                 client_secret=self._client._client_secret,
                 grant_type="refresh_token",
-                refresh_token=container.refresh,  # ty: ignore[invalid-argument-type]
+                refresh_token=container.refresh,
             )
 
             container.update(resp)
