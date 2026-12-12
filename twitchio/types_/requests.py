@@ -24,7 +24,7 @@ SOFTWARE.
 from typing import Any, NotRequired, TypedDict
 lazy from collections.abc import Mapping
 
-from twitchio.types_.core import NonStrSequenceOrSet
+lazy from twitchio.types_.core import NonStrSequenceOrSet
 
 
 class GetAdScheduleRequestQueryT(TypedDict):
