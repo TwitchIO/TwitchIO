@@ -48,6 +48,7 @@ if TYPE_CHECKING:
     from twitchio.eventsub.conditions import AnyCondition
     from twitchio.models.conduits import Conduit
     from twitchio.spec.api.eventsub import GetEventSubSubscriptionsResponseData
+    from twitchio.types_.core import NonStrSequenceOrSet
     from twitchio.types_.requests import CreateEventSubSubscriptionRequestBodyT, GetGamesRequestQueryT
 
     # from .spec.import SubscriptionCreateRequest, SubscriptionResponseT
@@ -188,9 +189,9 @@ class Client:
     async def fetch_games(
         self,
         *,
-        ids: Sequence[str] | None = None,
-        names: Sequence[str] | None = None,
-        igdb_ids: Sequence[str] | None = None,
+        ids: NonStrSequenceOrSet[str] | None = None,
+        names: NonStrSequenceOrSet[str] | None = None,
+        igdb_ids: NonStrSequenceOrSet[str] | None = None,
     ) -> list[Game]:
         """Fetch games by their ID, name or IGDB ID.
 
