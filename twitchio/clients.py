@@ -28,6 +28,7 @@ import logging
 from typing import TYPE_CHECKING, Any, Self, Unpack, override
 
 from twitchio._context import _current_client, _open_clients, _unregister_client
+from twitchio.types_.requests import CreateEventSubSubscriptionRequestBodyT
 
 from .caches import BoundedCache
 from .dispatcher import EventDispatcher
@@ -45,10 +46,13 @@ if TYPE_CHECKING:
 
     from twitchio.eventsub.conditions import AnyCondition
     from twitchio.models.conduits import Conduit
+    from twitchio.spec.api.eventsub import GetEventSubSubscriptionsResponseData
+    from twitchio.types_.requests import CreateEventSubSubscriptionRequestBodyT
 
+    # from .spec.import SubscriptionCreateRequest, SubscriptionResponseT
     from .models.message import Message
+    from .spec.api import CreateEventSubSubscriptionResponse
     from .types_.clients import ClientOptionsT
-    from .types_.eventsub import SubscriptionCreateRequest, SubscriptionResponseT
 
 
 LOGGER: logging.Logger = logging.getLogger(__name__)
@@ -84,7 +88,7 @@ class Client:
             is_dcf=self._dcf,
             token_manager=token_manager,
         )
-        self._events = EventDispatcher()
+        self._events = EventDispatcher(client=self)
         self._sockets = WebsocketManager(self)
 
         self._has_setup: bool = False
@@ -110,7 +114,7 @@ class Client:
         await self.close()
 
     async def _event_message(self, message: Message) -> None:
-        if self._message_cache is not MISSING:
+        if self._message_cache is not MISSING and message.id is not None:
             self._message_cache.push(message.id, message)
 
     async def _setup(self) -> None:
@@ -187,7 +191,7 @@ class Client:
         conduit_id: str | MISSING = MISSING,
         callback: str | MISSING = MISSING,
         secret: str | MISSING = MISSING,
-    ) -> SubscriptionResponseT:
+    ) -> CreateEventSubSubscriptionResponse:
         if transport is TransportMethod.WEBSOCKET:
             extras = {"session_id": session_id}
         elif transport is TransportMethod.CONDUIT:
@@ -196,10 +200,15 @@ class Client:
             assert transport is TransportMethod.WEBHOOK
             extras = {"callback": callback, "secret": secret}
 
-        data: SubscriptionCreateRequest = {**subscription._data, "transport": {"method": transport.value, **extras}}  # type: ignore
+        data: CreateEventSubSubscriptionRequestBodyT = {
+            **subscription._data,
+            "transport": {"method": transport.value, **extras},
+        }  # type: ignore
         return await self._http.create_eventsub_subscription(**data)
 
-    async def raw_subscribe_websocket(self, subscription: Subscription[Any], *, session_id: str) -> SubscriptionResponseT:
+    async def raw_subscribe_websocket(
+        self, subscription: Subscription[Any], *, session_id: str
+    ) -> CreateEventSubSubscriptionResponse:
         return await self._subscribe(
             subscription,
             transport=TransportMethod.WEBSOCKET,
@@ -212,7 +221,7 @@ class Client:
         *,
         callback: str,
         secret: str,
-    ) -> SubscriptionResponseT:
+    ) -> CreateEventSubSubscriptionResponse:
         return await self._subscribe(
             subscription,
             transport=TransportMethod.WEBHOOK,
@@ -220,7 +229,9 @@ class Client:
             secret=secret,
         )
 
-    async def raw_subscribe_conduit(self, subscription: Subscription[Any], *, conduit_id: str) -> SubscriptionResponseT:
+    async def raw_subscribe_conduit(
+        self, subscription: Subscription[Any], *, conduit_id: str
+    ) -> CreateEventSubSubscriptionResponse:
         return await self._subscribe(
             subscription,
             transport=TransportMethod.CONDUIT,
@@ -289,11 +300,15 @@ class ManagedClient(Client):
         current: list[Subscription[AnyCondition]] = []
 
         LOGGER.debug("Fetching current subscriptions for conduit: '%s'.", self._conduit.id)
-        async for page in self._http._get_eventsub_subscriptions(conduit_id=self._conduit.id):
-            data = page["data"]
-            current.extend(
-                Subscription(type=SubscriptionType(s["type"]), version=s["version"], condition=s["condition"]) for s in data
-            )
+        async for page in self._http._get_eventsub_subscriptions(conduit_id=str(self._conduit.id)):
+            data: list[GetEventSubSubscriptionsResponseData] | None = page.data
+            if data is None:
+                break
+
+            to_extend = [
+                Subscription(type=SubscriptionType(s.type), version=s.version or "1", condition=s.condition) for s in data
+            ]
+            current.extend(to_extend)  # type: ignore
 
         unique = set(current)
         provided: set[Subscription[AnyCondition]] = set(self._subscriptions) if self._subscriptions is not MISSING else set()
