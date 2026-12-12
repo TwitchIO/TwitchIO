@@ -220,7 +220,16 @@ class Scopes:
     def as_url(self) -> str: ...
 
     @classmethod
-    def from_list(self) -> None: ...
+    def from_list(cls, data: list[str]) -> Self:
+        self = cls()
+
+        for scope in data:
+            name = scope.replace(":", "_")
+
+            if isinstance(getattr(cls, name, None), bool):
+                setattr(self, name, True)
+
+        return self
 
 
 class Intent:
