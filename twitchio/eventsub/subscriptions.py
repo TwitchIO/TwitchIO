@@ -712,7 +712,8 @@ class ChatUserMessageHoldSubscription(Subscription[ChannelChatUserMessageHoldCT]
 
     .. important::
         Requires the ``user:read:chat`` scope from the user in ``user_id``. When using an app access token, that user must
-        also have granted ``user:bot``.
+        also have granted ``user:bot``, and the broadcaster must have granted ``channel:bot`` (or that user must be the
+        broadcaster or a moderator of the channel).
 
     Parameters
     ----------
@@ -726,7 +727,7 @@ class ChatUserMessageHoldSubscription(Subscription[ChannelChatUserMessageHoldCT]
     _version: ClassVar[str] = "1"
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
     app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
-    user_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
     grantor: ClassVar[GrantorKey] = "user_id"
 
     def __init__(self, **condition: Unpack[ChannelChatUserMessageHoldCT]) -> None:
@@ -740,7 +741,8 @@ class ChatUserMessageUpdateSubscription(Subscription[ChannelChatUserMessageUpdat
 
     .. important::
         Requires the ``user:read:chat`` scope from the user in ``user_id``. When using an app access token, that user must
-        also have granted ``user:bot``.
+        also have granted ``user:bot``, and the broadcaster must have granted ``channel:bot`` (or that user must be the
+        broadcaster or a moderator of the channel).
 
     Parameters
     ----------
@@ -754,7 +756,7 @@ class ChatUserMessageUpdateSubscription(Subscription[ChannelChatUserMessageUpdat
     _version: ClassVar[str] = "1"
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
     app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
-    user_scopes: ClassVar[Scopes] = Scopes()
+    user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
     grantor: ClassVar[GrantorKey] = "user_id"
 
     def __init__(self, **condition: Unpack[ChannelChatUserMessageUpdate]) -> None:
