@@ -32,6 +32,7 @@ from collections.abc import Callable, Coroutine, Mapping
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Self, cast, override
 
+import msgspec
 from picows import (
     WSCloseCode,
     WSFrame,
@@ -41,22 +42,23 @@ from picows import (
     ws_connect,
 )
 
+from ._spec import dump_spec, load_spec
 from .backoff import Backoff
-from .enums import TwitchWSCloseCode
+from .enums import SubscriptionType, TwitchWSCloseCode
 from .exceptions import WebsocketConnectionError, WebsocketException
-from .utils import DEFERRED, INCOMPLETE, JSON_LOADS, MISSING
+from .spec import eventsub
+from .utils import DEFERRED, INCOMPLETE, MISSING
 
 
 if TYPE_CHECKING:
-    from twitchio.types_.eventsub import (
-        MessageTypes,
-        MetaData,
+    from twitchio.spec.eventsub import (
         NotificationMessage,
         ReconnectMessage,
         RevocationMessage,
         WelcomeMessage,
     )
-    from twitchio.types_.requests import UpdateConduitsShardsShardT
+    from twitchio.types_.eventsub import MessageTypes
+    from twitchio.types_.requests import UpdateConduitShardsRequestBodyShardsT
 
     from .clients import Client
 
@@ -94,6 +96,115 @@ SOFT_FAIL_CODES: tuple[WSCloseCode, ...] = (
     WSCloseCode.SERVICE_RESTART,
     WSCloseCode.TRY_AGAIN_LATER,
 )
+
+MESSAGE_TYPES: dict[str, type[Any]] = {
+    "notification": eventsub.NotificationMessage,
+    "session_reconnect": eventsub.ReconnectMessage,
+    "session_welcome": eventsub.WelcomeMessage,
+    "revocation": eventsub.RevocationMessage,
+}
+EVENT_TYPES: dict[str, type[Any]] = {
+    SubscriptionType.AutomodMessageHold: eventsub.AutoModMessageHoldEvent,
+    SubscriptionType.AutomodMessageUpdate: eventsub.AutoModMessageUpdateEvent,
+    SubscriptionType.AutomodSettingsUpdate: eventsub.AutoModSettingsUpdateEvent,
+    SubscriptionType.AutomodTermsUpdate: eventsub.AutoModTermsUpdateEvent,
+    SubscriptionType.ChannelBitsUse: eventsub.ChannelBitsUseEvent,
+    SubscriptionType.ChannelUpdate: eventsub.ChannelUpdateEvent,
+    SubscriptionType.ChannelFollow: eventsub.ChannelFollowEvent,
+    SubscriptionType.ChannelAdBreakBegin: eventsub.ChannelAdBreakBeginEvent,
+    SubscriptionType.ChannelChatClear: eventsub.ChannelChatClearEvent,
+    SubscriptionType.ChannelChatClearUserMessages: eventsub.ChannelChatClearUserMessagesEvent,
+    SubscriptionType.ChannelChatMessage: eventsub.ChannelChatMessageEvent,
+    SubscriptionType.ChannelChatMessageDelete: eventsub.ChannelChatMessageDeleteEvent,
+    SubscriptionType.ChannelChatNotification: eventsub.ChannelChatNotificationEvent,
+    SubscriptionType.ChannelChatSettingsUpdate: eventsub.ChannelChatSettingsUpdateEvent,
+    SubscriptionType.ChannelChatUserMessageHold: eventsub.ChannelChatUserMessageHoldEvent,
+    SubscriptionType.ChannelChatUserMessageUpdate: eventsub.ChannelChatUserMessageUpdateEvent,
+    SubscriptionType.ChannelSharedChatBegin: eventsub.ChannelSharedChatSessionBeginEvent,
+    SubscriptionType.ChannelSharedChatUpdate: eventsub.ChannelSharedChatSessionUpdateEvent,
+    SubscriptionType.ChannelSharedChatEnd: eventsub.ChannelSharedChatSessionEndEvent,
+    SubscriptionType.ChannelSubscribe: eventsub.ChannelSubscribeEvent,
+    SubscriptionType.ChannelSubscriptionEnd: eventsub.ChannelSubscriptionEndEvent,
+    SubscriptionType.ChannelSubscriptionGift: eventsub.ChannelSubscriptionGiftEvent,
+    SubscriptionType.ChannelSubscriptionMessage: eventsub.ChannelSubscriptionMessageEvent,
+    SubscriptionType.ChannelCheer: eventsub.ChannelCheerEvent,
+    SubscriptionType.ChannelRaid: eventsub.ChannelRaidEvent,
+    SubscriptionType.ChannelBan: eventsub.ChannelBanEvent,
+    SubscriptionType.ChannelUnban: eventsub.ChannelUnbanEvent,
+    SubscriptionType.ChannelUnbanRequestCreate: eventsub.ChannelUnbanRequestCreateEvent,
+    SubscriptionType.ChannelUnbanRequestResolve: eventsub.ChannelUnbanRequestResolveEvent,
+    SubscriptionType.ChannelModerate: eventsub.ChannelModerateEvent,
+    SubscriptionType.ChannelModeratorAdd: eventsub.ChannelModeratorAddEvent,
+    SubscriptionType.ChannelModeratorRemove: eventsub.ChannelModeratorRemoveEvent,
+    SubscriptionType.ChannelGuestStarSessionBegin: eventsub.ChannelGuestStarSessionBeginEvent,
+    SubscriptionType.ChannelGuestStarSessionEnd: eventsub.ChannelGuestStarSessionEndEvent,
+    SubscriptionType.ChannelGuestStarGuestUpdate: eventsub.ChannelGuestStarGuestUpdateEvent,
+    SubscriptionType.ChannelGuestStarSettingsUpdate: eventsub.ChannelGuestStarSettingsUpdateEvent,
+    SubscriptionType.ChannelChannelPointsAutomaticRewardRedemptionAdd: eventsub.ChannelPointsAutomaticRewardRedemptionAddEvent,
+    SubscriptionType.ChannelChannelPointsCustomRewardAdd: eventsub.ChannelPointsCustomRewardAddEvent,
+    SubscriptionType.ChannelChannelPointsCustomRewardUpdate: eventsub.ChannelPointsCustomRewardUpdateEvent,
+    SubscriptionType.ChannelChannelPointsCustomRewardRemove: eventsub.ChannelPointsCustomRewardRemoveEvent,
+    SubscriptionType.ChannelChannelPointsCustomRewardRedemptionAdd: eventsub.ChannelPointsCustomRewardRedemptionAddEvent,
+    SubscriptionType.ChannelChannelPointsCustomRewardRedemptionUpdate: eventsub.ChannelPointsCustomRewardRedemptionUpdateEvent,
+    SubscriptionType.ChannelCustomPowerupRedemptionAdd: eventsub.ChannelCustomPowerUpsRedemptionAddEvent,
+    SubscriptionType.ChannelPollBegin: eventsub.ChannelPollBeginEvent,
+    SubscriptionType.ChannelPollProgress: eventsub.ChannelPollProgressEvent,
+    SubscriptionType.ChannelPollEnd: eventsub.ChannelPollEndEvent,
+    SubscriptionType.ChannelPredictionBegin: eventsub.ChannelPredictionBeginEvent,
+    SubscriptionType.ChannelPredictionProgress: eventsub.ChannelPredictionProgressEvent,
+    SubscriptionType.ChannelPredictionLock: eventsub.ChannelPredictionLockEvent,
+    SubscriptionType.ChannelPredictionEnd: eventsub.ChannelPredictionEndEvent,
+    SubscriptionType.ChannelSuspiciousUserMessage: eventsub.ChannelSuspiciousUserMessageEvent,
+    SubscriptionType.ChannelSuspiciousUserUpdate: eventsub.ChannelSuspiciousUserUpdateEvent,
+    SubscriptionType.ChannelVipAdd: eventsub.ChannelVIPAddEvent,
+    SubscriptionType.ChannelVipRemove: eventsub.ChannelVIPRemoveEvent,
+    SubscriptionType.ChannelWarningAcknowledgement: eventsub.ChannelWarningAcknowledgementEvent,
+    SubscriptionType.ChannelWarningSend: eventsub.ChannelWarningSendEvent,
+    SubscriptionType.ChannelCharityCampaignDonate: eventsub.CharityDonationEvent,
+    SubscriptionType.ChannelCharityCampaignStart: eventsub.CharityCampaignStartEvent,
+    SubscriptionType.ChannelCharityCampaignProgress: eventsub.CharityCampaignProgressEvent,
+    SubscriptionType.ChannelCharityCampaignStop: eventsub.CharityCampaignStopEvent,
+    SubscriptionType.ConduitShardDisabled: eventsub.ConduitShardDisabledEvent,
+    SubscriptionType.ExtensionBitsTransactionCreate: eventsub.ExtensionBitsTransactionCreateEvent,
+    SubscriptionType.ChannelGoalBegin: eventsub.GoalBeginEvent,
+    SubscriptionType.ChannelGoalProgress: eventsub.GoalProgressEvent,
+    SubscriptionType.ChannelGoalEnd: eventsub.GoalEndEvent,
+    SubscriptionType.ChannelHypeTrainBegin: eventsub.HypeTrainBeginEvent,
+    SubscriptionType.ChannelHypeTrainProgress: eventsub.HypeTrainProgressEvent,
+    SubscriptionType.ChannelHypeTrainEnd: eventsub.HypeTrainEndEvent,
+    SubscriptionType.ChannelShieldModeBegin: eventsub.ShieldModeBeginEvent,
+    SubscriptionType.ChannelShieldModeEnd: eventsub.ShieldModeEndEvent,
+    SubscriptionType.ChannelShoutoutCreate: eventsub.ShoutoutCreateEvent,
+    SubscriptionType.ChannelShoutoutReceive: eventsub.ShoutoutReceivedEvent,
+    SubscriptionType.StreamOnline: eventsub.StreamOnlineEvent,
+    SubscriptionType.StreamOffline: eventsub.StreamOfflineEvent,
+    SubscriptionType.UserAuthorizationGrant: eventsub.UserAuthorizationGrantEvent,
+    SubscriptionType.UserAuthorizationRevoke: eventsub.UserAuthorizationRevokeEvent,
+    SubscriptionType.UserUpdate: eventsub.UserUpdateEvent,
+    SubscriptionType.UserWhisperMessage: eventsub.WhisperReceivedEvent,
+}
+EVENT_V2_TYPES: dict[str, type[Any]] = {
+    SubscriptionType.AutomodMessageHold: eventsub.AutoModMessageHoldV2Event,
+    SubscriptionType.AutomodMessageUpdate: eventsub.AutoModMessageUpdateV2Event,
+    SubscriptionType.ChannelModerate: eventsub.ChannelModerateV2Event,
+    SubscriptionType.ChannelChannelPointsAutomaticRewardRedemptionAdd: eventsub.ChannelPointsAutomaticRewardRedemptionAddV2Event,
+}
+
+
+def _decode_message(message_type: str, message: Any) -> Any:
+    decoded = msgspec.json.decode(dump_spec(message), type=MESSAGE_TYPES[message_type])
+
+    if message_type == "notification":
+        sub_type = decoded.metadata.subscription_type
+        event_cls = EVENT_TYPES.get(sub_type)
+
+        if decoded.metadata.subscription_version == "2":
+            event_cls = EVENT_V2_TYPES.get(sub_type, event_cls)
+
+        if event_cls is not None:
+            decoded.payload.event = msgspec.json.decode(decoded.payload.event, type=event_cls)
+
+    return decoded
 
 
 @dataclasses.dataclass(slots=True)
@@ -171,7 +282,7 @@ class WebsocketManager:
         http = self._client.http
 
         for conduit_id, sockets in batched.items():
-            to_send: list[UpdateConduitsShardsShardT] = [
+            to_send: list[UpdateConduitShardsRequestBodyShardsT] = [
                 {"id": str(s._shard_id), "transport": {"session_id": str(s.session_id), "method": "websocket"}}
                 for s in sockets
             ]
@@ -329,14 +440,14 @@ class WebsocketManager:
         self._client.dispatcher.publish(model.__event_name__, payload=model)
 
     async def _dispatch_session_reconnect(self, socket: Websocket, *, data: ReconnectMessage, received_at: float) -> None:
-        url = data["payload"]["session"]["reconnect_url"]
+        url = data.payload.session.reconnect_url
         await self.resume_socket(socket, url=url)
 
     def _dispatch_session_welcome(self, socket: Websocket, *, data: WelcomeMessage, received_at: float) -> None:
         LOGGER.debug("Received 'session_welcome' on %r: %s", socket, data)
 
         original = socket._session_id
-        socket._session_id = data["payload"]["session"]["id"]
+        socket._session_id = data.payload.session.id
         socket.set_ready()
 
         if socket._conduit_id is not None:
@@ -357,8 +468,7 @@ class WebsocketManager:
     async def _process_message(self, socket: Websocket, *, data: tuple[float, Any]) -> None:
         try:
             received, message = data
-            metadata: MetaData = message["metadata"]
-            message_type: MessageTypes = metadata["message_type"]
+            message_type: MessageTypes = message["metadata"]["message_type"]
         except Exception as e:
             LOGGER.error("Unknown exception processing message in %r: %s. Data: %s", socket, e, data, exc_info=e)
             return
@@ -375,7 +485,13 @@ class WebsocketManager:
             LOGGER.warning("Unknown message type received for %r: %s", socket, data)
             return
 
-        res = func(socket, data=message, received_at=received)
+        try:
+            decoded = _decode_message(message_type, message)
+        except Exception as e:
+            LOGGER.error("Unable to decode %r message in %r: %s. Data: %s", message_type, socket, e, message, exc_info=e)
+            return
+
+        res = func(socket, data=decoded, received_at=received)
         if message_type == "session_reconnect" and res:
             await res
 
@@ -435,7 +551,7 @@ class WebsocketFrame(WSListener):
 
         if frame.msg_type is WSMsgType.TEXT:
             try:
-                data = JSON_LOADS(frame.get_payload_as_bytes())
+                data = load_spec(frame.get_payload_as_bytes())
             except Exception as e:
                 LOGGER.error("Unable to process message for %r: %r", self._socket, frame, exc_info=e)
                 return
