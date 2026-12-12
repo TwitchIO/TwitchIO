@@ -228,6 +228,11 @@ class HTTPClient:
 
         while True:
             resp: Any = await self.request_json(route)
+            data = resp.get("data")
+
+            if isinstance(data, list) and len(data) > max_results:
+                resp["data"] = data[: int(max_results)]
+
             yield self._decode_response(resp, cls=cls)
 
             max_pages -= 1
@@ -238,7 +243,8 @@ class HTTPClient:
             if max_results <= 0:
                 return
 
-            cursor = (resp.get("pagination") or {}).get("cursor")
+            pagination = resp.get("pagination")
+            cursor = pagination.get("cursor") if isinstance(pagination, dict) else pagination
             if not cursor:
                 return
 

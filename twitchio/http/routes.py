@@ -45,7 +45,12 @@ if TYPE_CHECKING:
     from twitchio.spec.authentication import RefreshTokenResponse
 
     from ..tokens import TokenManagerProtocol
-    from ..types_.http import APIRequestKwargs, HTTPMethodT, ParamMappingInputT, ParamMappingT
+    from ..types_.http import (
+        APIRequestKwargs,
+        HTTPMethodT,
+        ParamMappingInputT,
+        ParamMappingT,
+    )
     from .clients import HTTPClient
 
 
@@ -489,19 +494,24 @@ class RequestManager:
             return None
 
         if route.token_for:
-            container = self._tokens.get(route.token_for, self._app_token)
+            container = self._tokens.get(route.token_for)
 
         elif no_app or self._prefers_user:
-            moderator = route.params.get("moderator_id", "")
-            # Some endpoints (E.g. Start Commercial) only accept the broadcaster in the body...
-            broadcaster = route.params.get("broadcaster_id") or route.json.get("broadcaster_id", "")
+            # Send Chat Message requires the user token that belongs to the sender_id when using prefers_user.
+            token_user = (
+                route.params.get("moderator_id")
+                or route.json.get("sender_id")
+                or route.params.get("broadcaster_id")
+                or route.json.get("broadcaster_id", "")
+            )
 
-            container = self._tokens.get(moderator) if moderator else self._tokens.get(broadcaster)
+            container = self._tokens.get(token_user)
 
+        # TODO: Allow DCF tokens on no_app routes once the DCF login is implemented?
         if not container and not no_app:
             container = self._app_token
 
-        if not container:
+        if not container or container.token is MISSING:
             raise MissingTokenError("No valid token available for this request.", route=route)
 
         LOGGER.debug("Using token: ('%s' type: %s) for %r.", container.user_id, container.identity, route)
