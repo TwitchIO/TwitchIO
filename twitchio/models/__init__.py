@@ -22,6 +22,7 @@ SOFTWARE.
 """
 
 from .ads import *
+from .analytics import *
 from .conduits import *
 from .message import *
 from .oauth import *

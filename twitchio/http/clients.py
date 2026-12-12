@@ -67,6 +67,8 @@ if TYPE_CHECKING:
         GetAdScheduleRequestQueryT,
         GetConduitShardsRequestQueryT,
         GetEventSubSubscriptionsRequestQueryT,
+        GetExtensionAnalyticsRequestQueryT,
+        GetGameAnalyticsRequestQueryT,
         RefreshTokenRequestT,
         RevokeTokenRequestT,
         SnoozeNextAdRequestQueryT,
@@ -363,8 +365,33 @@ class HTTPClient:
         return await self.request_json(route, cls=SnoozeNextAdResponse)
 
     # -- Analytics --
-    async def get_extension_analytics(self) -> INCOMPLETE: ...
-    async def get_game_analytics(self) -> INCOMPLETE: ...
+    def get_extension_analytics(
+        self, *, token_for: str, max_results: int | None = None, **kwargs: Unpack[GetExtensionAnalyticsRequestQueryT]
+    ) -> AsyncIterator[GetExtensionAnalyticsResponse]:
+        route = Route(
+            "GET",
+            "analytics/extensions",
+            no_app=True,
+            could_404=True,
+            max_results=max_results,
+            params=kwargs,
+            token_for=token_for,
+        )
+        return self.request_paginated(route, cls=GetExtensionAnalyticsResponse)
+
+    def get_game_analytics(
+        self, *, token_for: str, max_results: int | None = None, **kwargs: Unpack[GetGameAnalyticsRequestQueryT]
+    ) -> AsyncIterator[GetGameAnalyticsResponse]:
+        route = Route(
+            "GET",
+            "analytics/games",
+            no_app=True,
+            could_404=True,
+            max_results=max_results,
+            params=kwargs,
+            token_for=token_for,
+        )
+        return self.request_paginated(route, cls=GetGameAnalyticsResponse)
 
     # -- Bits --
     async def get_bits_leaderboard(self) -> INCOMPLETE: ...

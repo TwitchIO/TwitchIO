@@ -21,17 +21,22 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
-from typing import TYPE_CHECKING, Never, override
+from typing import TYPE_CHECKING, Literal, Never, override
 
 from ..exceptions import BroadcasterActionError
-from ..utils import INCOMPLETE, MISSING
+from ..utils import INCOMPLETE, MISSING, _date_to_datetime_with_z
 from .ads import AdSchedule, CommercialStart, SnoozeAd
+from .analytics import ExtensionAnalytics, GameAnalytics
 from .base import IdentifiableBaseModel, model_transform
 
 
 if TYPE_CHECKING:
+    import datetime
+    from collections.abc import AsyncIterator
+
     from twitchio.spec.eventsub import ChannelChatMessageEvent
 
+    from ..types_.requests import GetExtensionAnalyticsRequestQueryT, GetGameAnalyticsRequestQueryT
     from .message import Message
 
 
@@ -100,9 +105,115 @@ class PartialUser(IdentifiableBaseModel):
         return self._http.build_model(SnoozeAd, data=resp.data[0], key=None)
 
     # Analytics
-    async def fetch_extension_analytics(self) -> INCOMPLETE: ...
+    async def fetch_extension_analytics(
+        self,
+        *,
+        extension_id: str | None = None,
+        type: Literal["overview_v2"] = "overview_v2",
+        started_at: datetime.date | None = None,
+        ended_at: datetime.date | None = None,
+        max_results: int | None = None,
+    ) -> AsyncIterator[ExtensionAnalytics]:
+        """Fetch analytics reports for the extensions owned by this user.
 
-    async def fetch_game_analytics(self) -> INCOMPLETE: ...
+        Requires a user token for this user with the ``analytics:read:extensions`` scope. App tokens are not supported.
+
+        Data can take up to two days to be available.
+
+        Parameters
+        ----------
+        extension_id: str | None
+            The client ID of the extension to fetch a report for. Defaults to ``None``, which fetches a report for each
+            extension owned by this user.
+        type: Literal["overview_v2"]
+            The type of report to fetch.
+        started_at: datetime.date | None
+            The first date to include in the reports. Must be provided together with ``ended_at``. Defaults to ``None``,
+            which includes all available data since January 31, 2018.
+        ended_at: datetime.date | None
+            The last date to include in the reports. Must be provided together with ``started_at``.
+        max_results: int | None
+            The maximum number of reports to fetch. Defaults to ``None``, which fetches all available reports.
+
+        Yields
+        ------
+        ExtensionAnalytics
+            A report, including the URL used to download it.
+
+        Raises
+        ------
+        ValueError
+            Only one of ``started_at`` and ``ended_at`` was provided.
+        """
+        params: GetExtensionAnalyticsRequestQueryT = {"type": type}
+
+        if extension_id is not None:
+            params["extension_id"] = extension_id
+
+        if started_at is not None and ended_at is not None:
+            params["started_at"] = _date_to_datetime_with_z(started_at)
+            params["ended_at"] = _date_to_datetime_with_z(ended_at)
+        elif started_at is not None or ended_at is not None:
+            raise ValueError("'started_at' and 'ended_at' must be provided together.")
+
+        async for page in self._http.get_extension_analytics(token_for=self.id, max_results=max_results, **params):
+            for report in self._http.build_model(ExtensionAnalytics, data=page):
+                yield report
+
+    async def fetch_game_analytics(
+        self,
+        *,
+        game_id: str | None = None,
+        type: Literal["overview_v2"] = "overview_v2",
+        started_at: datetime.date | None = None,
+        ended_at: datetime.date | None = None,
+        max_results: int | None = None,
+    ) -> AsyncIterator[GameAnalytics]:
+        """Fetch analytics reports for the games owned by this user.
+
+        Requires a user token for this user with the ``analytics:read:games`` scope. App tokens are not supported.
+
+        Data can take up to two days to be available.
+
+        Parameters
+        ----------
+        game_id: str | None
+            The ID of the game to fetch a report for. Defaults to ``None``, which fetches a report for each
+            game owned by this user.
+        type: Literal["overview_v2"]
+            The type of report to fetch.
+        started_at: datetime.date | None
+            The first date to include in the reports. Must be provided together with ``ended_at``. Defaults to ``None``,
+            which includes all available data for the last 365 days.
+        ended_at: datetime.date | None
+            The last date to include in the reports. Must be provided together with ``started_at``.
+        max_results: int | None
+            The maximum number of reports to fetch. Defaults to ``None``, which fetches all available reports.
+
+        Yields
+        ------
+        GameAnalytics
+            A report, including the URL used to download it.
+
+        Raises
+        ------
+        ValueError
+            Only one of ``started_at`` and ``ended_at`` was provided.
+        """
+        params: GetGameAnalyticsRequestQueryT = {"type": type}
+
+        if game_id is not None:
+            params["game_id"] = game_id
+
+        if started_at is not None and ended_at is not None:
+            params["started_at"] = _date_to_datetime_with_z(started_at)
+            params["ended_at"] = _date_to_datetime_with_z(ended_at)
+        elif started_at is not None or ended_at is not None:
+            raise ValueError("'started_at' and 'ended_at' must be provided together.")
+
+        async for page in self._http.get_game_analytics(token_for=self.id, max_results=max_results, **params):
+            for report in self._http.build_model(GameAnalytics, data=page):
+                yield report
 
     # Bits
     async def fetch_bits_leaderboard(self) -> INCOMPLETE: ...
