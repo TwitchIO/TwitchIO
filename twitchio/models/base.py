@@ -24,21 +24,20 @@ SOFTWARE.
 from __future__ import annotations
 
 import types
-from typing import TYPE_CHECKING, Any, ClassVar, Protocol, Self, TypeVar, Unpack, override
+from typing import TYPE_CHECKING, Any, ClassVar, Protocol, Self, TypeVar, override
 
 from .._context import _current_client, _resolve_client
-from ..enums import SubscriptionType
 from ..utils import DEFERRED, MISSING
 
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from ..enums import SubscriptionType
     from ..http import HTTPClient
-    from ..types_.eventsub import NotificationMessage
 
 
-T = TypeVar("T", bound="BaseModel")
+T = TypeVar("T", bound="BaseModel[Any]")
 
 
 def _eq_id(self: Any, other: Any) -> bool:
@@ -66,11 +65,11 @@ class Identifiable(Protocol):
         def __eq__(self, other: object, /) -> bool: ...
 
 
-class BaseModel:
-    __slots__ = ("_bound_http", )
+class BaseModel[T]:
+    __slots__ = ("_bound_http",)
 
     _bound_http: ClassVar[HTTPClient]
-    __event_registry__: ClassVar[dict[SubscriptionType, type]] = {}
+    __event_registry__: ClassVar[dict[SubscriptionType, Any]] = {}
     __subscription_type__: ClassVar[SubscriptionType | DEFERRED] = DEFERRED
     __event_name__: ClassVar[str | DEFERRED] = DEFERRED
 
@@ -99,15 +98,15 @@ class BaseModel:
         self._bound_http = value
 
 
-class IdentifiableBaseModel(BaseModel):
+class IdentifiableBaseModel(BaseModel[Any]):
     __slots__ = ()
     __id_kind__: ClassVar[str]
-    id: str
+    id: str | None
     __hash__ = _hash_id
     __eq__ = _eq_id
 
 
-class FrozenBaseModel(BaseModel):
+class FrozenBaseModel(BaseModel[Any]):
     __slots__ = ()
 
     @override
@@ -152,15 +151,15 @@ def model_transform(*, frozen: bool = True) -> Callable[[type[T]], type[T]]:
     return wrapper
 
 
-def create_event(**data: Unpack[NotificationMessage]) -> BaseModel:
-    sub_type = SubscriptionType(data["metadata"]["subscription_type"])
-    cls = BaseModel.__event_registry__.get(sub_type)
+# def create_event(**data: Unpack[NotificationMessage]) -> BaseModel:
+#     sub_type = SubscriptionType(data["metadata"]["subscription_type"])
+#     cls = BaseModel.__event_registry__.get(sub_type)
 
-    if cls is None:
-        raise ValueError(f"No event class registered for subscription type {sub_type}.")
+#     if cls is None:
+#         raise ValueError(f"No event class registered for subscription type {sub_type}.")
 
-    payload = data["payload"]["event"] if "payload" in data else data["event"]  # type: ignore
-    data.get("metadata")
-    data["payload"]["subscription"] if "payload" in data else data["subscription"]  # type: ignore
+#     payload = data["payload"]["event"] if "payload" in data else data["event"]
+#     data.get("metadata")
+#     data["payload"]["subscription"] if "payload" in data else data["subscription"]
 
-    return cls(data=payload)
+#     return cls(data=payload)
