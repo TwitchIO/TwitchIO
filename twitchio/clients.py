@@ -199,11 +199,11 @@ class Client:
 
         Parameters
         ----------
-        ids: Sequence[str] | None
+        ids: NonStrSequenceOrSet[str] | None
             The IDs of the games to fetch.
-        names: Sequence[str] | None
+        names: NonStrSequenceOrSet[str] | None
             The names of the games to fetch. Each must exactly match the game's title.
-        igdb_ids: Sequence[str] | None
+        igdb_ids: NonStrSequenceOrSet[str] | None
             The `IGDB <https://www.igdb.com/>`_ IDs of the games to fetch.
 
         Returns
