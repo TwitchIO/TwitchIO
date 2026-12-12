@@ -57,7 +57,7 @@ class EventDispatcher:
 
     def find_model[T](self, data: NotificationMessage) -> T | None:
         try:
-            return create_event_model(data, http=self._client._http)
+            return create_event_model(data)
         except ValueError:
             return None
 

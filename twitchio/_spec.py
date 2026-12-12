@@ -47,7 +47,7 @@ def convert_spec[T](data: Any, cls: type[T]) -> T:
     return msgspec.convert(data, type=cls)
 
 
-def create_event_model[T](data: NotificationMessage, /, *, http: HTTPClient) -> T:
+def create_event_model[T](data: NotificationMessage, /) -> T:
     sub_type = SubscriptionType(data.metadata.subscription_type)
     cls: type[T] | None = BaseModel.__event_registry__.get(sub_type)
 
@@ -58,4 +58,4 @@ def create_event_model[T](data: NotificationMessage, /, *, http: HTTPClient) -> 
     # metadata = data.metadata
     # subscription = data.payload.subscription
 
-    return cls(data=event, http=http)  # type: ignore
+    return cls(data=event)  # type: ignore

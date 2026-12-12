@@ -135,7 +135,6 @@ class Client:
             await self.close()
             raise e
 
-        self._set_context()
         await self.post_setup()
 
         await self.__stop_event.wait()
@@ -143,6 +142,8 @@ class Client:
     async def login(self) -> None:
         if self.__stop_event.is_set():
             raise RuntimeError(f"Cannot start {type(self).__name__} after it has been stopped.")
+
+        self._set_context()
 
         if not self._http._has_setup:
             await self._http.setup()
