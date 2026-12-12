@@ -30,12 +30,14 @@ from collections import defaultdict
 from collections.abc import Callable, Coroutine
 from typing import TYPE_CHECKING, Any
 
-from .models.base import BaseModel, create_event
+from ._spec import create_event_model
 from .utils import MISSING
 
 
 if TYPE_CHECKING:
-    from .types_.eventsub import NotificationMessage
+    from twitchio import Client
+
+    from .spec.eventsub import NotificationMessage
 
 
 LOGGER: logging.Logger = logging.getLogger("EventDispatcher")
@@ -46,15 +48,16 @@ type ListenerMap = dict[str, set[CB]]
 
 
 class EventDispatcher:
-    def __init__(self) -> None:
+    def __init__(self, *, client: Client) -> None:
+        self._client: Client = client
         self._listeners: ListenerMap = defaultdict(set)
         self._base_listeners: ListenerMap = defaultdict(set)
         self._waiters: ListenerMap = defaultdict(set)
         self.__tasks: set[asyncio.Task[None]] = set()
 
-    def find_model(self, data: NotificationMessage) -> BaseModel | None:
+    def find_model[T](self, data: NotificationMessage) -> T | None:
         try:
-            return create_event(**data)
+            return create_event_model(data, http=self._client._http)
         except ValueError:
             return None
 
