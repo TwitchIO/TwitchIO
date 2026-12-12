@@ -167,5 +167,5 @@ class UpdatedShardPayload(BaseModel[Any]):
     def __init__(self, data: UpdateConduitShardsResponse) -> None:
         inner = data.data
 
-        self.shards: list[ConduitShard] = [ConduitShard(i) for i in inner] if inner is not None else []
+        self.shards: list[ConduitShard] = [ConduitShard(i) for i in inner]
         self.errors: list[UpdateConduitShardsResponseErrors] | None = data.errors
