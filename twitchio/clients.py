@@ -303,8 +303,6 @@ class ManagedClient(Client):
         LOGGER.debug("Fetching current subscriptions for conduit: '%s'.", self._conduit.id)
         async for page in self._http._get_eventsub_subscriptions(conduit_id=str(self._conduit.id)):
             data: list[GetEventSubSubscriptionsResponseData] | None = page.data
-            if data is None:
-                break
 
             to_extend = [
                 Subscription(type=SubscriptionType(s.type), version=s.version or "1", condition=s.condition) for s in data
