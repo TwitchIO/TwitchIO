@@ -1637,7 +1637,7 @@ class CustomPowerupRedeemAddSubscription(Subscription[ChannelCustomPowerUpRedemp
     Sends a notification when a viewer redeems a custom Power-up in the channel.
 
     .. important::
-        Requires the ``bits:read`` scope from the broadcaster.
+        Requires the ``bits:read`` or ``channel:manage:power_ups`` scope from the broadcaster.
 
     Parameters
     ----------
@@ -1650,7 +1650,10 @@ class CustomPowerupRedeemAddSubscription(Subscription[ChannelCustomPowerUpRedemp
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelCustomPowerupRedemptionAdd
     _version: ClassVar[str] = "1"
-    scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(bits_read=True),)  # bits:read
+    scopes: ClassVar[tuple[Scopes, ...]] = (
+        Scopes(bits_read=True),
+        Scopes(channel_manage_power_ups=True),
+    )  # bits:read or channel:manage:power_ups
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
     grantor: ClassVar[GrantorKey] = "broadcaster_user_id"

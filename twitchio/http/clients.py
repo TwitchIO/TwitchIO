@@ -60,14 +60,17 @@ if TYPE_CHECKING:
         AuthorizationCodeTokenRequestT,
         ClientCredentialsTokenRequestT,
         CreateConduitsRequestBodyT,
+        CreateCustomPowerUpRequestBodyT,
         CreateEventSubSubscriptionRequestBodyT,
         DeleteConduitRequestQueryT,
+        DeleteCustomPowerUpRequestQueryT,
         GetConduitShardsRequestQueryT,
         GetEventSubSubscriptionsRequestQueryT,
         RefreshTokenRequestT,
         RevokeTokenRequestT,
         UpdateConduitShardsRequestBodyT,
         UpdateConduitsRequestBodyT,
+        UpdateCustomPowerUpRequestBodyT,
     )
 
 
@@ -350,6 +353,24 @@ class HTTPClient:
     async def get_bits_leaderboard(self) -> INCOMPLETE: ...
     async def get_cheermotes(self) -> INCOMPLETE: ...
     async def get_custom_powerup(self) -> INCOMPLETE: ...
+
+    async def create_custom_powerup(
+        self, *, broadcaster_id: str, **kwargs: Unpack[CreateCustomPowerUpRequestBodyT]
+    ) -> CreateCustomPowerUpResponse:
+        route = Route("POST", "bits/custom_power_ups", params={"broadcaster_id": broadcaster_id}, json=kwargs)
+        return await self.request_json(route, cls=CreateCustomPowerUpResponse)
+
+    async def update_custom_powerup(
+        self, *, broadcaster_id: str, id: str, **kwargs: Unpack[UpdateCustomPowerUpRequestBodyT]
+    ) -> UpdateCustomPowerUpResponse:
+        params = {"broadcaster_id": broadcaster_id, "id": id}
+        route = Route("PATCH", "bits/custom_power_ups", could_404=True, params=params, json=kwargs)
+        return await self.request_json(route, cls=UpdateCustomPowerUpResponse)
+
+    async def delete_custom_powerup(self, **kwargs: Unpack[DeleteCustomPowerUpRequestQueryT]) -> None:
+        route = Route("DELETE", "bits/custom_power_ups", could_404=True, params=kwargs)
+        return await self.request(route)
+
     async def get_extension_transactions(self) -> INCOMPLETE: ...
 
     # -- Channels --

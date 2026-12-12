@@ -43,6 +43,7 @@ class ScopesT(TypedDict, total=False):
     channel_manage_guest_star: bool
     channel_manage_moderators: bool
     channel_manage_polls: bool
+    channel_manage_power_ups: bool
     channel_manage_predictions: bool
     channel_manage_raids: bool
     channel_manage_redemptions: bool

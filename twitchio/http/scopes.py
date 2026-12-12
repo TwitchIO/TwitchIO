@@ -54,6 +54,7 @@ class Scopes:
     channel_manage_guest_star: bool = False
     channel_manage_moderators: bool = False
     channel_manage_polls: bool = False
+    channel_manage_power_ups: bool = False
     channel_manage_predictions: bool = False
     channel_manage_raids: bool = False
     channel_manage_redemptions: bool = False
