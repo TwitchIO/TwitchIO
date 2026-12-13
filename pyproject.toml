@@ -50,17 +50,7 @@ twitchio = ["py.typed"]
 dependencies = { file = ["requirements.txt"] }
 
 [project.optional-dependencies]
-docs = [
-    "sphinx-wagtail-theme",
-    "sphinx",
-    "docutils<0.18",
-    "sphinxcontrib-napoleon",
-    "sphinxcontrib-asyncio",
-    "sphinxcontrib-websupport",
-    "Pygments",
-    "sphinx-hoverxref",
-    "sphinxcontrib_trio",
-]
+docs = ["twitchio-theme; python_version >= '3.13'", "sphinxcontrib_trio"]
 starlette = ["starlette>=1.0.0", "uvicorn"]
 dev = ["ruff==0.11.2", "pyright==1.1.402", "isort"]
 

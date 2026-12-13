@@ -1,9 +1,2 @@
-sphinx-wagtail-theme
-sphinx
-docutils<0.18
-sphinxcontrib-napoleon
-sphinxcontrib-asyncio
-sphinxcontrib-websupport
-Pygments
-sphinx-hoverxref
+twitchio-theme
 sphinxcontrib_trio
