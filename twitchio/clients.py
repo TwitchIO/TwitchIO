@@ -37,6 +37,7 @@ from .eventsub import Subscription
 from .exceptions import *
 from .http import HTTPClient
 from .models.game import Game
+from .models.teams import Team
 from .tokens import BaseTokenManager
 from .utils import DEFERRED, MISSING
 from .websockets import WebsocketManager
@@ -48,11 +49,12 @@ if TYPE_CHECKING:
     from twitchio.eventsub.conditions import AnyCondition
     from twitchio.models.conduits import Conduit
     from twitchio.spec.api.eventsub import GetEventSubSubscriptionsResponseData
-    from twitchio.types_.core import NonStrSequenceOrSet
-    from twitchio.types_.requests import CreateEventSubSubscriptionRequestBodyT, GetGamesRequestQueryT
+    from twitchio.types_.core import IdOr, NonStrSequenceOrSet
+    from twitchio.types_.requests import CreateEventSubSubscriptionRequestBodyT, GetGamesRequestQueryT, GetTeamsRequestQueryT
 
     # from .spec.import SubscriptionCreateRequest, SubscriptionResponseT
     from .models.message import Message
+    from .models.teams import PartialTeam
     from .spec.api import CreateEventSubSubscriptionResponse
     from .types_.clients import ClientOptionsT
 
@@ -242,6 +244,43 @@ class Client:
         async for page in self._http.get_top_games(first=first, max_results=max_results):
             for game in self._http.build_model(Game, data=page):
                 yield game
+
+    # Teams
+    async def fetch_team(self, *, id: IdOr[PartialTeam] | None = None, name: str | None = None) -> Team:
+        """Fetch a team by its ID or name.
+
+        Exactly one of ``id`` and ``name`` is required.
+
+        Parameters
+        ----------
+        id: str | int | PartialTeam | None
+            The team, or ID of the team, to fetch.
+        name: str | None
+            The name of the team to fetch. This is not the display name.
+
+        Returns
+        -------
+        Team
+            The team, including its members.
+
+        Raises
+        ------
+        ValueError
+            Neither or both of ``id`` and ``name`` were provided.
+        NotFoundError
+            The team could not be found.
+        """
+        params: GetTeamsRequestQueryT
+
+        if id is not None and name is None:
+            params = {"id": id}
+        elif name is not None and id is None:
+            params = {"name": name}
+        else:
+            raise ValueError("Exactly one of 'id' and 'name' must be provided.")
+
+        resp = await self._http.get_teams(**params)
+        return self._http.build_model(Team, data=resp.data[0], key=None)
 
     async def _subscribe(
         self,

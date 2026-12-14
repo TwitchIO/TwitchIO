@@ -25,10 +25,11 @@ from typing import TYPE_CHECKING, Literal, Never, override
 
 from ..exceptions import BroadcasterActionError
 from ..utils import INCOMPLETE, MISSING, _date_to_datetime_with_z
-from .ads import AdSchedule, CommercialStart, SnoozeAd
-from .analytics import ExtensionAnalytics, GameAnalytics
 from .base import IdentifiableBaseModel, model_transform
-from .raids import PendingRaid
+lazy from .ads import AdSchedule, CommercialStart, SnoozeAd
+lazy from .analytics import ExtensionAnalytics, GameAnalytics
+lazy from .raids import PendingRaid
+lazy from .teams import ChannelTeam
 
 
 if TYPE_CHECKING:
@@ -463,7 +464,18 @@ class PartialUser(IdentifiableBaseModel):
     async def fetch_broadcaster_subscriptions(self) -> INCOMPLETE: ...
 
     # Teams
-    async def fetch_channel_teams(self) -> INCOMPLETE: ...
+    async def fetch_channel_teams(self) -> list[ChannelTeam]:
+        """Fetch the teams this user is a member of.
+
+        The members of each team are not included. Use :meth:`ChannelTeam.fetch` to fetch them.
+
+        Returns
+        -------
+        list[ChannelTeam]
+            The teams this user is a member of. Empty if this user is not in a team.
+        """
+        resp = await self._http.get_channel_teams(broadcaster_id=self.id)
+        return self._http.build_model(ChannelTeam, data=resp)
 
     # Users
     async def user(self) -> INCOMPLETE: ...

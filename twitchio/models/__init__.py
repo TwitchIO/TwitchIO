@@ -28,3 +28,4 @@ from .game import *
 from .message import *
 from .oauth import *
 from .raids import *
+from .teams import *

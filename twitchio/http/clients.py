@@ -68,11 +68,13 @@ if TYPE_CHECKING:
         DeleteConduitRequestQueryT,
         DeleteCustomPowerUpRequestQueryT,
         GetAdScheduleRequestQueryT,
+        GetChannelTeamsRequestQueryT,
         GetConduitShardsRequestQueryT,
         GetEventSubSubscriptionsRequestQueryT,
         GetExtensionAnalyticsRequestQueryT,
         GetGameAnalyticsRequestQueryT,
         GetGamesRequestQueryT,
+        GetTeamsRequestQueryT,
         GetTopGamesRequestQueryT,
         RefreshTokenRequestT,
         RevokeTokenRequestT,
@@ -658,8 +660,13 @@ class HTTPClient:
     async def get_stream_tags(self) -> INCOMPLETE: ...
 
     # -- Teams --
-    async def get_channel_teams(self) -> INCOMPLETE: ...
-    async def get_teams(self) -> INCOMPLETE: ...
+    async def get_channel_teams(self, **kwargs: Unpack[GetChannelTeamsRequestQueryT]) -> GetChannelTeamsResponse:
+        route = Route("GET", "teams/channel", could_404=True, params=kwargs)
+        return await self.request_json(route, cls=GetChannelTeamsResponse)
+
+    async def get_teams(self, **kwargs: Unpack[GetTeamsRequestQueryT]) -> GetTeamsResponse:
+        route = Route("GET", "teams", could_404=True, params=kwargs)
+        return await self.request_json(route, cls=GetTeamsResponse)
 
     # -- Users --
     async def get_users(self) -> INCOMPLETE: ...

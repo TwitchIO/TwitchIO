@@ -25,6 +25,7 @@ from typing import Any, NotRequired, TypedDict
 lazy from collections.abc import Mapping
 
 lazy from twitchio.models.game import PartialGame
+lazy from twitchio.models.teams import PartialTeam
 lazy from twitchio.models.user import PartialUser
 lazy from twitchio.types_.core import IdOr, NonStrSequenceOrSet
 
@@ -1604,7 +1605,7 @@ class CheckUserSubscriptionRequestT(TypedDict):
 
 class GetTeamsRequestQueryT(TypedDict):
     name: NotRequired[str]
-    id: NotRequired[str]
+    id: NotRequired[IdOr[PartialTeam]]
 
 
 class GetTeamsRequestT(TypedDict):
