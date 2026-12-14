@@ -863,7 +863,7 @@ class SetExtensionRequiredConfigurationRequestT(TypedDict):
 
 
 class GetGamesRequestQueryT(TypedDict):
-    id: NotRequired[NonStrSequenceOrSet[str]]
+    id: NotRequired[NonStrSequenceOrSet[IdOr[PartialGame]]]
     name: NotRequired[NonStrSequenceOrSet[str]]
     igdb_id: NotRequired[NonStrSequenceOrSet[str]]
 

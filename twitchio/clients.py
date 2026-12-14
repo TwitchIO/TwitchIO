@@ -52,6 +52,8 @@ if TYPE_CHECKING:
     from twitchio.types_.core import IdOr, NonStrSequenceOrSet
     from twitchio.types_.requests import CreateEventSubSubscriptionRequestBodyT, GetGamesRequestQueryT, GetTeamsRequestQueryT
 
+    from .models.game import PartialGame
+
     # from .spec.import SubscriptionCreateRequest, SubscriptionResponseT
     from .models.message import Message
     from .models.teams import PartialTeam
@@ -188,10 +190,10 @@ class Client:
             self.__stop_event.set()
 
     # Games
-    async def fetch_games(
+    async def fetch_games[T: IdOr[PartialGame]](
         self,
         *,
-        ids: NonStrSequenceOrSet[str] = (),
+        ids: NonStrSequenceOrSet[T] = (),
         names: NonStrSequenceOrSet[str] = (),
         igdb_ids: NonStrSequenceOrSet[str] = (),
     ) -> list[Game]:
@@ -201,7 +203,7 @@ class Client:
 
         Parameters
         ----------
-        ids: NonStrSequenceOrSet[str]
+        ids: NonStrSequenceOrSet[T]
             The IDs of the games to fetch.
         names: NonStrSequenceOrSet[str]
             The names of the games to fetch. Each must exactly match the game's title.
@@ -218,7 +220,7 @@ class Client:
         ValueError
             No IDs or names were provided, or more than ``100`` were provided in total.
         """
-        params: GetGamesRequestQueryT = {"id": ids, "name": names, "igdb_id": igdb_ids}
+        params: GetGamesRequestQueryT = {"id": [*ids], "name": names, "igdb_id": igdb_ids}
 
         if not 1 <= len(params["id"]) + len(params["name"]) + len(params["igdb_id"]) <= 100:
             raise ValueError("Between 1 and 100 'ids', 'names' and 'igdb_ids' must be provided in total.")
