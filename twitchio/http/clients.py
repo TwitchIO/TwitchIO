@@ -73,6 +73,7 @@ if TYPE_CHECKING:
         GetTopGamesRequestQueryT,
         RefreshTokenRequestT,
         RevokeTokenRequestT,
+        SendWhisperRequestBodyT,
         SnoozeNextAdRequestQueryT,
         StartCommercialRequestBodyT,
         UpdateConduitShardsRequestBodyT,
@@ -665,4 +666,7 @@ class HTTPClient:
     async def delete_videos(self) -> INCOMPLETE: ...
 
     # -- Whispers --
-    async def send_whisper(self) -> INCOMPLETE: ...
+    async def send_whisper(self, *, from_user_id: str, to_user_id: str, **kwargs: Unpack[SendWhisperRequestBodyT]) -> None:
+        params = {"from_user_id": from_user_id, "to_user_id": to_user_id}
+        route = Route("POST", "whispers", no_app=True, could_404=True, params=params, json=kwargs, token_for=from_user_id)
+        return await self.request(route)

@@ -451,7 +451,30 @@ class PartialUser(IdentifiableBaseModel):
     async def delete_videos(self) -> INCOMPLETE: ...
 
     # Whispers
-    async def send_whisper(self) -> INCOMPLETE: ...
+
+    #TODO allow to_user to be PartialUser / int / str
+    async def send_whisper(self, *, to_user: str, message: str) -> None:
+        """Send a whisper from this user to another user.
+
+        Requires a user token for this user with the ``user:manage:whispers`` scope. App tokens are not supported. This user
+        must also have a verified phone number.
+
+        Whispers can be sent to a maximum of ``40`` unique recipients per day, at up to ``3`` whispers per second and ``100``
+        whispers per minute.
+
+        .. note::
+
+            Twitch may silently drop whispers it suspects of violating its policies. No error is raised when this happens.
+
+        Parameters
+        ----------
+        to_user: str
+            The ID of the user to send the whisper to. Must not be this user.
+        message: str
+            The message to send. Must not be empty. Twitch truncates messages longer than ``500`` characters, or ``10,000``
+            characters if the recipient has whispered this user before.
+        """
+        await self._http.send_whisper(from_user_id=self.id, to_user_id=to_user, message=message)
 
 
 class User(PartialUser):
