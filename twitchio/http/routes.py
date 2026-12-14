@@ -29,16 +29,16 @@ import dataclasses
 import logging
 import time
 import urllib.parse
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, ClassVar, Unpack, override
 
 from ..enums import TokenIdentity
 from ..exceptions import *
+from ..models.base import IdentifiableBaseModel
 from ..utils import MISSING
 
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from aiohttp import ClientResponse
 
     from twitchio.models.oauth import OAuthClientCredentialsPayload
@@ -60,6 +60,26 @@ LOGGER: logging.Logger = logging.getLogger(__name__)
 RL_RATE: float = 800.0
 RL_PER: float = 60.0
 REQUEST_RETRIES: int = 3
+
+
+def _resolve_ids(value: Any, /, key: str = "") -> Any:
+    """Recursively replace identifiable models with their ID, and stringify integers passed to ID fields."""
+    if isinstance(value, IdentifiableBaseModel):
+        if value.id is None:
+            raise ValueError(f"Cannot use {value!r} in a request as it has no ID.")
+        return str(value.id)
+
+    if isinstance(value, Mapping):
+        return {k: _resolve_ids(v, k) for k, v in value.items()}
+
+    if isinstance(value, list | tuple | set | frozenset):
+        return [_resolve_ids(v, key) for v in value]
+
+    # Other integers, such as "length" or "duration", must stay as integers in JSON bodies.
+    if isinstance(value, int) and (key in {"id", "ids"} or key.endswith(("_id", "_ids"))):
+        return str(value)
+
+    return value
 
 
 class Route:
@@ -124,10 +144,10 @@ class Route:
         max_results: int | None = None,
         **kwargs: Unpack[APIRequestKwargs],
     ) -> None:
-        self.params: ParamMappingT = dict(kwargs.pop("params", {}))
-        self.json: dict[str, Any] = kwargs.get("json") or kwargs.get("data", {})
+        self.params: ParamMappingT = _resolve_ids(dict(kwargs.pop("params", {})))
+        self.json: dict[str, Any] = _resolve_ids(kwargs.get("json") or kwargs.get("data", {}))
         self.headers: dict[str, str] = kwargs.get("headers", {})
-        self.token_for: str = str(kwargs.get("token_for", ""))
+        self.token_for: str = _resolve_ids(kwargs.get("token_for"), "id") or ""
         self.no_app = no_app
         self.could_404 = could_404
         self.use_id = use_id
@@ -210,7 +230,7 @@ class Route:
         return self._base_url
 
     def update_params(self, params: ParamMappingInputT, *, remove_none: bool = True) -> str:
-        self.params.update(params)
+        self.params.update(_resolve_ids(dict(params)))
         self._url = self.build_url(remove_none=remove_none)
 
         return self.url
@@ -219,7 +239,7 @@ class Route:
         self.headers.update(headers)
 
     def update_data(self, data: dict[str, Any]) -> None:
-        self.json.update(data)
+        self.json.update(_resolve_ids(data))
 
     def clear_auth(self) -> None:
         self.headers.pop("Authorization", "")

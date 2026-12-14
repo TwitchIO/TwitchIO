@@ -24,7 +24,9 @@ SOFTWARE.
 from typing import Any, NotRequired, TypedDict
 lazy from collections.abc import Mapping
 
-lazy from twitchio.types_.core import NonStrSequenceOrSet
+lazy from twitchio.models.game import PartialGame
+lazy from twitchio.models.user import PartialUser
+lazy from twitchio.types_.core import IdOr, NonStrSequenceOrSet
 
 
 class GetAdScheduleRequestQueryT(TypedDict):
@@ -66,7 +68,7 @@ class GetExtensionAnalyticsRequestT(TypedDict):
 
 
 class GetGameAnalyticsRequestQueryT(TypedDict):
-    game_id: NotRequired[str]
+    game_id: NotRequired[IdOr[PartialGame]]
     type: NotRequired[str]
     started_at: NotRequired[str]
     ended_at: NotRequired[str]
@@ -1411,7 +1413,7 @@ class EndPredictionRequestT(TypedDict):
 
 class StartARaidRequestQueryT(TypedDict):
     from_broadcaster_id: str
-    to_broadcaster_id: str
+    to_broadcaster_id: IdOr[PartialUser]
 
 
 class StartARaidRequestT(TypedDict):
@@ -1718,7 +1720,7 @@ class DeleteVideosRequestT(TypedDict):
 
 class SendWhisperRequestQueryT(TypedDict):
     from_user_id: str
-    to_user_id: str
+    to_user_id: IdOr[PartialUser]
 
 
 class SendWhisperRequestBodyT(TypedDict):

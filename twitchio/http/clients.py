@@ -55,7 +55,9 @@ if TYPE_CHECKING:
 
     from twitchio.types_.eventsub import *
 
+    from ..models.user import PartialUser
     from ..tokens import TokenManagerProtocol
+    from ..types_.core import IdOr
     from ..types_.requests import (
         AuthorizationCodeTokenRequestT,
         CancelARaidRequestQueryT,
@@ -675,7 +677,9 @@ class HTTPClient:
     async def delete_videos(self) -> INCOMPLETE: ...
 
     # -- Whispers --
-    async def send_whisper(self, *, from_user_id: str, to_user_id: str, **kwargs: Unpack[SendWhisperRequestBodyT]) -> None:
+    async def send_whisper(
+        self, *, from_user_id: str, to_user_id: IdOr[PartialUser], **kwargs: Unpack[SendWhisperRequestBodyT]
+    ) -> None:
         params = {"from_user_id": from_user_id, "to_user_id": to_user_id}
         route = Route("POST", "whispers", no_app=True, could_404=True, params=params, json=kwargs, token_for=from_user_id)
         return await self.request(route)

@@ -23,6 +23,9 @@ SOFTWARE.
 
 from typing import Any
 
+lazy from twitchio.models.base import Identifiable
+
 
 type NonStrSequenceOrSet[T] = list[T] | tuple[T, ...] | set[T] | frozenset[T]
+type IdOr[T: Identifiable] = str | int | T
 type NonStrCollection[T] = NonStrSequenceOrSet[T] | dict[T, Any] | frozendict[T, Any]

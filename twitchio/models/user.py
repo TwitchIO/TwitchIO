@@ -37,7 +37,9 @@ if TYPE_CHECKING:
 
     from twitchio.spec.eventsub import ChannelChatMessageEvent
 
+    from ..types_.core import IdOr
     from ..types_.requests import GetExtensionAnalyticsRequestQueryT, GetGameAnalyticsRequestQueryT
+    from .game import PartialGame
     from .message import Message
 
 
@@ -164,7 +166,7 @@ class PartialUser(IdentifiableBaseModel):
     async def fetch_game_analytics(
         self,
         *,
-        game_id: str | None = None,
+        game_id: IdOr[PartialGame] | None = None,
         type: Literal["overview_v2"] = "overview_v2",
         started_at: datetime.date | None = None,
         ended_at: datetime.date | None = None,
@@ -178,8 +180,8 @@ class PartialUser(IdentifiableBaseModel):
 
         Parameters
         ----------
-        game_id: str | None
-            The ID of the game to fetch a report for. Defaults to ``None``, which fetches a report for each
+        game_id: str | int | PartialGame | None
+            The game, or ID of the game, to fetch a report for. Defaults to ``None``, which fetches a report for each
             game owned by this user.
         type: Literal["overview_v2"]
             The type of report to fetch.
@@ -391,8 +393,7 @@ class PartialUser(IdentifiableBaseModel):
     async def end_prediction(self) -> INCOMPLETE: ...
 
     # Raids
-    # TODO allow to_broadcaster to be PartialUser / int / str
-    async def start_raid(self, to_broadcaster: str) -> PendingRaid:
+    async def start_raid(self, to_broadcaster: IdOr[PartialUser]) -> PendingRaid:
         """Start a raid from this channel to another channel.
 
         Requires a user token for this user with the ``channel:manage:raids`` scope. App tokens are not supported.
@@ -405,8 +406,8 @@ class PartialUser(IdentifiableBaseModel):
 
         Parameters
         ----------
-        to_broadcaster: str
-            The ID of the broadcaster to raid. Must not be this user.
+        to_broadcaster: str | int | PartialUser
+            The broadcaster, or ID of the broadcaster, to raid. Must not be this user.
 
         Returns
         -------
@@ -490,8 +491,7 @@ class PartialUser(IdentifiableBaseModel):
 
     # Whispers
 
-    # TODO allow to_user to be PartialUser / int / str
-    async def send_whisper(self, *, to_user: str, message: str) -> None:
+    async def send_whisper(self, *, to_user: IdOr[PartialUser], message: str) -> None:
         """Send a whisper from this user to another user.
 
         Requires a user token for this user with the ``user:manage:whispers`` scope. App tokens are not supported. This user
@@ -506,8 +506,8 @@ class PartialUser(IdentifiableBaseModel):
 
         Parameters
         ----------
-        to_user: str
-            The ID of the user to send the whisper to. Must not be this user.
+        to_user: str | int | PartialUser
+            The user, or ID of the user, to send the whisper to. Must not be this user.
         message: str
             The message to send. Must not be empty. Twitch truncates messages longer than ``500`` characters, or ``10,000``
             characters if the recipient has whispered this user before.
