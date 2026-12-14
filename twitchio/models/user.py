@@ -62,6 +62,10 @@ class PartialUser(IdentifiableBaseModel):
         if self.login is MISSING and self.display_name is not MISSING:
             self.login = self.display_name.lower()
 
+    @override
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(id={self.id}, login={self.login}, display_name={self.display_name})"
+
     # Ads
     async def start_commercial(self, *, length: int) -> CommercialStart:
         """Start a commercial on this channel.
