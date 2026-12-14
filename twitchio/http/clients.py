@@ -58,6 +58,7 @@ if TYPE_CHECKING:
     from ..tokens import TokenManagerProtocol
     from ..types_.requests import (
         AuthorizationCodeTokenRequestT,
+        CancelARaidRequestQueryT,
         ClientCredentialsTokenRequestT,
         CreateConduitsRequestBodyT,
         CreateCustomPowerUpRequestBodyT,
@@ -75,6 +76,7 @@ if TYPE_CHECKING:
         RevokeTokenRequestT,
         SendWhisperRequestBodyT,
         SnoozeNextAdRequestQueryT,
+        StartARaidRequestQueryT,
         StartCommercialRequestBodyT,
         UpdateConduitShardsRequestBodyT,
         UpdateConduitsRequestBodyT,
@@ -616,8 +618,15 @@ class HTTPClient:
     async def end_prediction(self) -> INCOMPLETE: ...
 
     # -- Raids --
-    async def start_a_raid(self) -> INCOMPLETE: ...
-    async def cancel_a_raid(self) -> INCOMPLETE: ...
+    async def start_a_raid(self, **kwargs: Unpack[StartARaidRequestQueryT]) -> StartARaidResponse:
+        token_for = kwargs["from_broadcaster_id"]
+        route = Route("POST", "raids", no_app=True, could_404=True, params=kwargs, token_for=token_for)
+        return await self.request_json(route, cls=StartARaidResponse)
+
+    async def cancel_a_raid(self, **kwargs: Unpack[CancelARaidRequestQueryT]) -> None:
+        token_for = kwargs["broadcaster_id"]
+        route = Route("DELETE", "raids", no_app=True, could_404=True, params=kwargs, token_for=token_for)
+        return await self.request(route)
 
     # -- Schedule --
     async def get_channel_stream_schedule(self) -> INCOMPLETE: ...

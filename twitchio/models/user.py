@@ -28,6 +28,7 @@ from ..utils import INCOMPLETE, MISSING, _date_to_datetime_with_z
 from .ads import AdSchedule, CommercialStart, SnoozeAd
 from .analytics import ExtensionAnalytics, GameAnalytics
 from .base import IdentifiableBaseModel, model_transform
+from .raids import PendingRaid
 
 
 if TYPE_CHECKING:
@@ -390,9 +391,46 @@ class PartialUser(IdentifiableBaseModel):
     async def end_prediction(self) -> INCOMPLETE: ...
 
     # Raids
-    async def start_raid(self) -> INCOMPLETE: ...
+    # TODO allow to_broadcaster to be PartialUser / int / str
+    async def start_raid(self, to_broadcaster: str) -> PendingRaid:
+        """Start a raid from this channel to another channel.
 
-    async def cancel_raid(self) -> INCOMPLETE: ...
+        Requires a user token for this user with the ``channel:manage:raids`` scope. App tokens are not supported.
+
+        The raid is pending until the broadcaster clicks "Raid Now" on Twitch, or the 90 second countdown expires. Use
+        :meth:`cancel_raid` to cancel it before then. Subscribe to the Channel Raid EventSub event to know whether the raid
+        happened.
+
+        This is limited to ``10`` requests within a 10 minute window.
+
+        Parameters
+        ----------
+        to_broadcaster: str
+            The ID of the broadcaster to raid. Must not be this user.
+
+        Returns
+        -------
+        PendingRaid
+            The pending raid.
+        """
+        resp = await self._http.start_a_raid(from_broadcaster_id=self.id, to_broadcaster_id=to_broadcaster)
+        return self._http.build_model(PendingRaid, data=resp.data[0], key=None)
+
+    async def cancel_raid(self) -> None:
+        """Cancel the pending raid from this channel.
+
+        Requires a user token for this user with the ``channel:manage:raids`` scope. App tokens are not supported.
+
+        A raid can be cancelled until the broadcaster clicks "Raid Now" on Twitch, or the 90 second countdown expires.
+
+        This is limited to ``10`` requests within a 10 minute window.
+
+        Raises
+        ------
+        NotFoundError
+            This channel does not have a pending raid.
+        """
+        await self._http.cancel_a_raid(broadcaster_id=self.id)
 
     # Schedule
     async def fetch_stream_schedule(self) -> INCOMPLETE: ...
@@ -452,7 +490,7 @@ class PartialUser(IdentifiableBaseModel):
 
     # Whispers
 
-    #TODO allow to_user to be PartialUser / int / str
+    # TODO allow to_user to be PartialUser / int / str
     async def send_whisper(self, *, to_user: str, message: str) -> None:
         """Send a whisper from this user to another user.
 
