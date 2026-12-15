@@ -201,7 +201,9 @@ class Route:
                     del self.params[key]
                 continue
 
-            if isinstance(value, str | int):
+            if isinstance(value, bool):
+                url += f"{key}={'true' if value else 'false'}&"
+            elif isinstance(value, str | int | float):
                 url += f"{key}={self.encode(str(value), safe='+', plus=True)}&"
             elif duplicate_key:
                 for v in value:
