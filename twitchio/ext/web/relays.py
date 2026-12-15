@@ -21,17 +21,76 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
-from typing import TYPE_CHECKING
+from http import HTTPStatus
+from typing import TYPE_CHECKING, Final, Literal, override
+
+from picows import (
+    WSFrame,
+    WSListener,
+    WSTransport,
+    WSUpgradeRequest,
+    WSUpgradeResponse,
+    WSUpgradeResponseWithListener,
+    ws_create_server,
+)
 
 
 if TYPE_CHECKING:
+    from asyncio.base_events import Server
+
     from ...spec.web import AdapterMessage
 
 
+LOOPBACK: Final[Literal["127.0.0.1"]] = "127.0.0.1"
+DEFAULT_PORT: Final[Literal[5111]] = 5111
+
+
+class PicowsClientListener(WSListener):
+    @override
+    def on_ws_connected(self, transport: WSTransport) -> None: ...
+
+    @override
+    def on_ws_disconnected(self, transport: WSTransport) -> None: ...
+
+    @override
+    def on_ws_frame(self, transport: WSTransport, frame: WSFrame) -> None: ...
+
+
 class PicowsRelay:
+    server: Server
+
+    def __init__(self, *, host: str = LOOPBACK, port: int = DEFAULT_PORT, secret: str) -> None:
+        self._secret: str = self._validate_secret(secret)
+        self._host: str = host
+        self._port: int = port
+
+    def _validate_secret(self, secret: str, /) -> str:
+        if len(secret.encode("UTF-8")) < 4:
+            raise ValueError("Relay 'secret' must be a minimum of 32 bits.")
+
+        return secret
+
     async def setup(self) -> None: ...
 
-    async def start(self) -> None: ...
+    def _auth_connection(self) -> ...: ...
+
+    async def start(self) -> None:
+        def factory(request: WSUpgradeRequest) -> WSListener | WSUpgradeResponseWithListener:
+            headers = request.headers
+
+            auth = headers.get("Authorization", "")
+            auth = auth.removeprefix("Bearer ").removeprefix("bearer ")
+
+            if not auth:
+                resp = WSUpgradeResponse.create_error_response(
+                    HTTPStatus.UNAUTHORIZED, body=b"Missing or incomplete Authorization header"
+                )
+                return WSUpgradeResponseWithListener(resp, None)
+
+            return PicowsClientListener()
+
+        server: Server = await ws_create_server(factory, host=self._host, port=self._port)
+        self.server: Server = server
 
     async def close(self) -> None: ...
 
