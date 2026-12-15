@@ -36,6 +36,7 @@ from .enums import SubscriptionType, TransportMethod
 from .eventsub import Subscription
 from .exceptions import *
 from .http import HTTPClient
+from .models.ccls import ContentClassificationLabel
 from .models.game import Game
 from .models.teams import Team
 from .tokens import BaseTokenManager
@@ -246,6 +247,24 @@ class Client:
         async for page in self._http.get_top_games(first=first, max_results=max_results):
             for game in self._http.build_model(Game, data=page):
                 yield game
+
+    # CCLs
+    async def fetch_content_classification_labels(self, *, locale: str = "en-US") -> list[ContentClassificationLabel]:
+        """Fetch the Content Classification Labels (CCLs) that can be applied to a channel.
+
+        Parameters
+        ----------
+        locale: str
+            The locale to fetch the names and descriptions in, such as ``"de-DE"``. Defaults to ``"en-US"``. If the locale
+            is not supported, Twitch uses the closest supported locale, or ``"en-US"`` if there is none.
+
+        Returns
+        -------
+        list[ContentClassificationLabel]
+            The labels.
+        """
+        resp = await self._http.get_content_classification_labels(locale=locale)
+        return self._http.build_model(ContentClassificationLabel, data=resp)
 
     # Teams
     async def fetch_team(self, *, id: IdOr[PartialTeam] | None = None, name: str | None = None) -> Team:

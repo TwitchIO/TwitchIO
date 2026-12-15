@@ -70,6 +70,7 @@ if TYPE_CHECKING:
         GetAdScheduleRequestQueryT,
         GetChannelTeamsRequestQueryT,
         GetConduitShardsRequestQueryT,
+        GetContentClassificationLabelsRequestQueryT,
         GetEventSubSubscriptionsRequestQueryT,
         GetExtensionAnalyticsRequestQueryT,
         GetGameAnalyticsRequestQueryT,
@@ -518,7 +519,11 @@ class HTTPClient:
         return UpdatedShardPayload(resp)
 
     # -- CCLs --
-    async def get_content_classification_labels(self) -> INCOMPLETE: ...
+    async def get_content_classification_labels(
+        self, **kwargs: Unpack[GetContentClassificationLabelsRequestQueryT]
+    ) -> GetContentClassificationLabelsResponse:
+        route = Route("GET", "content_classification_labels", params=kwargs)
+        return await self.request_json(route, cls=GetContentClassificationLabelsResponse)
 
     # -- Entitlements --
     async def get_drops_entitlements(self) -> INCOMPLETE: ...

@@ -23,6 +23,7 @@ SOFTWARE.
 
 from .ads import *
 from .analytics import *
+from .ccls import *
 from .conduits import *
 from .game import *
 from .message import *
