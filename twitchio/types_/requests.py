@@ -21,12 +21,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
-from typing import Any, NotRequired, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 lazy from collections.abc import Mapping
 
 lazy from twitchio.models.game import PartialGame
 lazy from twitchio.models.teams import PartialTeam
 lazy from twitchio.models.user import PartialUser
+lazy from twitchio.models.videos import PartialVideo
 lazy from twitchio.types_.core import IdOr, NonStrSequenceOrSet
 
 
@@ -1695,13 +1696,13 @@ class GetUserExtensionsRequestT(TypedDict):
 
 
 class GetVideosRequestQueryT(TypedDict):
-    id: NotRequired[str]
-    user_id: NotRequired[str]
-    game_id: NotRequired[str]
+    id: NotRequired[NonStrSequenceOrSet[IdOr[PartialVideo]]]
+    user_id: NotRequired[IdOr[PartialUser]]
+    game_id: NotRequired[IdOr[PartialGame]]
     language: NotRequired[str]
-    period: NotRequired[str]
-    sort: NotRequired[str]
-    type: NotRequired[str]
+    period: NotRequired[Literal["all", "day", "month", "week"]]
+    sort: NotRequired[Literal["time", "trending", "views"]]
+    type: NotRequired[Literal["all", "archive", "highlight", "upload"]]
     first: NotRequired[int]
     after: NotRequired[str]
     before: NotRequired[str]
@@ -1712,7 +1713,7 @@ class GetVideosRequestT(TypedDict):
 
 
 class DeleteVideosRequestQueryT(TypedDict):
-    id: str
+    id: NonStrSequenceOrSet[IdOr[PartialVideo]]
 
 
 class DeleteVideosRequestT(TypedDict):

@@ -21,13 +21,17 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Literal, override
 
 from .base import IdentifiableBaseModel, model_transform
+lazy from .videos import _fetch_videos
 
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+
     from ..spec.api.games import GetGamesResponseData, GetTopGamesResponseData
+    from .videos import Video
 
 
 __all__ = ("Game", "PartialGame")
@@ -66,6 +70,48 @@ class PartialGame(IdentifiableBaseModel):
         """
         resp = await self._http.get_games(id=[self.id])
         return self._http.build_model(Game, data=resp.data[0], key=None) if resp.data else None
+
+    def fetch_videos(
+        self,
+        *,
+        type: Literal["all", "archive", "highlight", "upload"] = "all",
+        period: Literal["all", "day", "month", "week"] = "all",
+        sort: Literal["time", "trending", "views"] = "time",
+        language: str | None = None,
+        max_results: int | None = None,
+    ) -> AsyncIterator[Video]:
+        """Fetch the videos of this game.
+
+        Twitch returns a maximum of ``500`` videos for a game.
+
+        Parameters
+        ----------
+        type: Literal["all", "archive", "highlight", "upload"]
+            The type of videos to fetch. ``"archive"`` fetches past broadcasts. Defaults to ``"all"``.
+        period: Literal["all", "day", "month", "week"]
+            Only fetch videos published within this period. Defaults to ``"all"``.
+        sort: Literal["time", "trending", "views"]
+            The order to fetch videos in. ``"time"`` is newest first, ``"trending"`` is the biggest gain in views first and
+            ``"views"`` is the most views first. Defaults to ``"time"``.
+        language: str | None
+            Only fetch videos in this language, as an ISO 639-1 code such as ``"en"``. Use ``"other"`` for languages not
+            supported by Twitch. Defaults to ``None``, which fetches videos in every language.
+        max_results: int | None
+            The maximum number of videos to fetch. Defaults to ``None``, which fetches all available videos.
+
+        Yields
+        ------
+        Video
+            A video, in the order given by ``sort``.
+
+        Raises
+        ------
+        NotFoundError
+            Twitch has no game with this ID.
+        """
+        return _fetch_videos(
+            self._http, max_results=max_results, game_id=self.id, type=type, period=period, sort=sort, language=language
+        )
 
 
 @model_transform()

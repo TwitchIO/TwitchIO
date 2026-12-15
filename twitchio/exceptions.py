@@ -49,6 +49,7 @@ __all__ = (
     "TwitchIOException",
     "TwitchServerError",
     "UnauthorizedError",
+    "VideoDeleteError",
     "WebsocketConnectionError",
     "WebsocketException",
 )
@@ -91,6 +92,36 @@ class MissingTokenError(HTTPException):
 
 
 class UnauthorizedError(HTTPException): ...
+
+
+class VideoDeleteError(UnauthorizedError):
+    """Raised when a batch of videos could not be deleted.
+
+    Videos are deleted in batches, and Twitch deletes none of the videos in a batch if any of them can't be deleted.
+    Batches before the one that failed have already been deleted, and can't be restored.
+
+    Attributes
+    ----------
+    deleted: list[str]
+        The IDs of the videos that were deleted before the failure.
+    failed: list[str]
+        The IDs of the videos in the batch that failed. At least one of them could not be deleted.
+    """
+
+    def __init__(
+        self,
+        msg: str | None = None,
+        /,
+        *,
+        route: Route,
+        status: int | None = None,
+        extras: Mapping[Any, Any] | None = None,
+        deleted: list[str],
+        failed: list[str],
+    ) -> None:
+        super().__init__(msg, route=route, status=status, extras=extras)
+        self.deleted = deleted
+        self.failed = failed
 
 
 class ForbiddenError(HTTPException): ...

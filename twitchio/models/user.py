@@ -21,15 +21,17 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
+import itertools
 from typing import TYPE_CHECKING, Literal, Never, override
 
-from ..exceptions import BroadcasterActionError
+from ..exceptions import BroadcasterActionError, UnauthorizedError, VideoDeleteError
 from ..utils import INCOMPLETE, _date_to_datetime_with_z
 from .base import IdentifiableBaseModel, model_transform
 lazy from .ads import AdSchedule, CommercialStart, SnoozeAd
 lazy from .analytics import ExtensionAnalytics, GameAnalytics
 lazy from .raids import PendingRaid
 lazy from .teams import ChannelTeam
+lazy from .videos import _fetch_videos
 
 
 if TYPE_CHECKING:
@@ -38,10 +40,11 @@ if TYPE_CHECKING:
 
     from twitchio.spec.eventsub import ChannelChatMessageEvent
 
-    from ..types_.core import IdOr
+    from ..types_.core import IdOr, NonStrSequenceOrSet
     from ..types_.requests import GetExtensionAnalyticsRequestQueryT, GetGameAnalyticsRequestQueryT
     from .game import PartialGame
     from .message import Message
+    from .videos import PartialVideo, Video
 
 
 class PartialUser(IdentifiableBaseModel):
@@ -501,9 +504,92 @@ class PartialUser(IdentifiableBaseModel):
     async def update_extensions(self) -> INCOMPLETE: ...
 
     # Videos
-    async def fetch_videos(self) -> INCOMPLETE: ...
+    def fetch_videos(
+        self,
+        *,
+        type: Literal["all", "archive", "highlight", "upload"] = "all",
+        period: Literal["all", "day", "month", "week"] = "all",
+        sort: Literal["time", "trending", "views"] = "time",
+        language: str | None = None,
+        max_results: int | None = None,
+    ) -> AsyncIterator[Video]:
+        """Fetch the videos owned by this user.
 
-    async def delete_videos(self) -> INCOMPLETE: ...
+        Parameters
+        ----------
+        type: Literal["all", "archive", "highlight", "upload"]
+            The type of videos to fetch. ``"archive"`` fetches past broadcasts. Defaults to ``"all"``.
+        period: Literal["all", "day", "month", "week"]
+            Only fetch videos published within this period. Defaults to ``"all"``.
+        sort: Literal["time", "trending", "views"]
+            The order to fetch videos in. ``"time"`` is newest first, ``"trending"`` is the biggest gain in views first and
+            ``"views"`` is the most views first. Defaults to ``"time"``.
+        language: str | None
+            Only fetch videos in this language, as an ISO 639-1 code such as ``"en"``. Use ``"other"`` for languages not
+            supported by Twitch. Defaults to ``None``, which fetches videos in every language.
+        max_results: int | None
+            The maximum number of videos to fetch. Defaults to ``None``, which fetches all available videos.
+
+        Yields
+        ------
+        Video
+            A video, in the order given by ``sort``.
+        """
+        return _fetch_videos(
+            self._http, max_results=max_results, user_id=self.id, type=type, period=period, sort=sort, language=language
+        )
+
+    async def delete_videos[T: IdOr[PartialVideo]](self, *, ids: NonStrSequenceOrSet[T]) -> list[str]:
+        """Delete videos owned by this user, or by a channel this user is an editor for.
+
+        Requires a user token for this user with the ``channel:manage:videos`` scope. App tokens are not supported.
+
+        Twitch deletes up to ``5`` videos in a request, so the videos are deleted in batches of ``5``. Twitch deletes none
+        of the videos in a batch if any of them can't be deleted, and no further batches are tried. Batches before the one
+        that failed have already been deleted, and can't be restored.
+
+        Parameters
+        ----------
+        ids: NonStrSequenceOrSet[str | int | PartialVideo]
+            The videos, or IDs of the videos, to delete.
+
+        Returns
+        -------
+        list[str]
+            The IDs of the videos that were deleted.
+
+        Raises
+        ------
+        ValueError
+            No videos were provided.
+        VideoDeleteError
+            A batch of videos could not be deleted, for example because this user can't delete one of them, or the token
+            is not valid or is missing the ``channel:manage:videos`` scope. Its ``deleted`` attribute has the IDs of the
+            videos deleted before the failure.
+        """
+        videos: list[IdOr[PartialVideo]] = [*ids]
+        if not videos:
+            raise ValueError("At least one video must be provided.")
+
+        deleted: list[str] = []
+
+        for batch in itertools.batched(videos, 5):
+            try:
+                resp = await self._http.delete_videos(token_for=self.id, id=batch)
+            except UnauthorizedError as e:
+                failed: list[str] = list(e.route.params["id"])
+                raise VideoDeleteError(
+                    f"Could not delete a batch of videos; {len(deleted)} were deleted before it.",
+                    route=e.route,
+                    status=e.status,
+                    extras=e.extras,
+                    deleted=deleted,
+                    failed=failed,
+                ) from e
+
+            deleted.extend(resp.data)
+
+        return deleted
 
     # Whispers
 

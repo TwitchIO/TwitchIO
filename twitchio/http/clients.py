@@ -67,6 +67,7 @@ if TYPE_CHECKING:
         CreateEventSubSubscriptionRequestBodyT,
         DeleteConduitRequestQueryT,
         DeleteCustomPowerUpRequestQueryT,
+        DeleteVideosRequestQueryT,
         GetAdScheduleRequestQueryT,
         GetChannelTeamsRequestQueryT,
         GetConduitShardsRequestQueryT,
@@ -77,6 +78,7 @@ if TYPE_CHECKING:
         GetGamesRequestQueryT,
         GetTeamsRequestQueryT,
         GetTopGamesRequestQueryT,
+        GetVideosRequestQueryT,
         RefreshTokenRequestT,
         RevokeTokenRequestT,
         SendWhisperRequestBodyT,
@@ -685,8 +687,15 @@ class HTTPClient:
     async def update_user_extensions(self) -> INCOMPLETE: ...
 
     # -- Videos --
-    async def get_videos(self) -> INCOMPLETE: ...
-    async def delete_videos(self) -> INCOMPLETE: ...
+    def get_videos(
+        self, *, max_results: int | None = None, **kwargs: Unpack[GetVideosRequestQueryT]
+    ) -> AsyncIterator[GetVideosResponse]:
+        route = Route("GET", "videos", could_404=True, max_results=max_results, params=kwargs)
+        return self.request_paginated(route, cls=GetVideosResponse)
+
+    async def delete_videos(self, *, token_for: str, **kwargs: Unpack[DeleteVideosRequestQueryT]) -> DeleteVideosResponse:
+        route = Route("DELETE", "videos", no_app=True, params=kwargs, token_for=token_for)
+        return await self.request_json(route, cls=DeleteVideosResponse)
 
     # -- Whispers --
     async def send_whisper(

@@ -39,6 +39,7 @@ from .http import HTTPClient
 from .models.ccls import ContentClassificationLabel
 from .models.game import Game
 from .models.teams import Team
+from .models.videos import Video
 from .tokens import BaseTokenManager
 from .utils import DEFERRED, MISSING
 from .websockets import WebsocketManager
@@ -58,6 +59,7 @@ if TYPE_CHECKING:
     # from .spec.import SubscriptionCreateRequest, SubscriptionResponseT
     from .models.message import Message
     from .models.teams import PartialTeam
+    from .models.videos import PartialVideo
     from .spec.api import CreateEventSubSubscriptionResponse
     from .types_.clients import ClientOptionsT
 
@@ -204,7 +206,7 @@ class Client:
 
         Parameters
         ----------
-        ids: NonStrSequenceOrSet[T]
+        ids: NonStrSequenceOrSet[str | int | PartialGame]
             The IDs of the games to fetch.
         names: NonStrSequenceOrSet[str]
             The names of the games to fetch. Each must exactly match the game's title.
@@ -265,6 +267,34 @@ class Client:
         """
         resp = await self._http.get_content_classification_labels(locale=locale)
         return self._http.build_model(ContentClassificationLabel, data=resp)
+
+    # Videos
+    async def fetch_videos[T: IdOr[PartialVideo]](self, *, ids: NonStrSequenceOrSet[T]) -> list[Video]:
+        """Fetch videos by their ID.
+
+        Use :meth:`PartialUser.fetch_videos` or :meth:`PartialGame.fetch_videos` to fetch the videos of a user or game.
+
+        Parameters
+        ----------
+        ids: NonStrSequenceOrSet[str | int | PartialVideo]
+            The videos, or IDs of the videos, to fetch. Between ``1`` and ``100`` can be provided.
+
+        Returns
+        -------
+        list[Video]
+            The videos that were found. Videos that could not be found are not included.
+
+        Raises
+        ------
+        ValueError
+            No IDs, or more than ``100``, were provided.
+        """
+        videos: list[IdOr[PartialVideo]] = [*ids]
+        if not 1 <= len(videos) <= 100:
+            raise ValueError("Between 1 and 100 'ids' must be provided.")
+
+        resp = await anext(self._http.get_videos(id=videos))
+        return self._http.build_model(Video, data=resp)
 
     # Teams
     async def fetch_team(self, *, id: IdOr[PartialTeam] | None = None, name: str | None = None) -> Team:

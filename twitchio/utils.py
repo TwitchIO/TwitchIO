@@ -73,6 +73,34 @@ def parse_timestamp(timestamp: str | int, /) -> datetime.datetime:
     return datetime.datetime.fromtimestamp(timestamp, tz=datetime.UTC)
 
 
+def _duration_to_seconds(duration: str, /) -> int:
+    """Converts a duration from Twitch, such as ``1h0m5s`` or ``3m21s``, to a number of seconds.
+
+    Units that would be zero at the start are left out by Twitch, so ``3m21s`` has no hours.
+    """
+    if not duration:
+        raise ValueError(f"Invalid duration: {duration!r}.")
+
+    rest = duration
+    total = 0
+
+    for unit, multiplier in (("h", 3600), ("m", 60), ("s", 1)):
+        value, found, remainder = rest.partition(unit)
+        if not found:
+            continue
+
+        if not (value.isascii() and value.isdecimal()):
+            raise ValueError(f"Invalid duration: {duration!r}.")
+
+        total += int(value) * multiplier
+        rest = remainder
+
+    if rest:
+        raise ValueError(f"Invalid duration: {duration!r}.")
+
+    return total
+
+
 def _date_to_datetime_with_z(date: datetime.date, /) -> str:
     """Formats a date as an RFC3339 timestamp at midnight UTC.
 
