@@ -734,6 +734,7 @@ docs = [
     { name = "sphinx-autobuild" },
     { name = "sphinx-hoverxref" },
     { name = "sphinxcontrib-trio" },
+    { name = "twitchio-theme" },
 ]
 
 [package.dev-dependencies]
@@ -751,6 +752,7 @@ requires-dist = [
     { name = "sphinx-autobuild", marker = "extra == 'docs'" },
     { name = "sphinx-hoverxref", marker = "extra == 'docs'" },
     { name = "sphinxcontrib-trio", marker = "extra == 'docs'" },
+    { name = "twitchio-theme", marker = "extra == 'docs'" },
 ]
 provides-extras = ["docs"]
 
@@ -758,6 +760,18 @@ provides-extras = ["docs"]
 dev = [
     { name = "ruff", specifier = ">=0.16.2" },
     { name = "ty", specifier = ">=1.0.0" },
+]
+
+[[package]]
+name = "twitchio-theme"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "sphinx" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/71/97/3a7859b5b1e6f4d6e78b009b5441bf94399c03a01a037b89c68f91d9d981/twitchio_theme-0.2.0.tar.gz", hash = "sha256:5cff0c28c4c0a0f89cae326715be5d4501d8778f5d958d21b4e8d361c512644c", size = 129240, upload-time = "2026-12-15T04:12:54.102Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5c/46/0a1dcf3843f8bf1234d9a6866a1040163d718b19b79374b4f08dbfc5b7b1/twitchio_theme-0.2.0-py3-none-any.whl", hash = "sha256:13332b2823c604806abfe1705a14ae1c475e62f25bedc82971c4dc0893026e95", size = 137723, upload-time = "2026-12-15T04:12:52.534Z" },
 ]
 
 [[package]]

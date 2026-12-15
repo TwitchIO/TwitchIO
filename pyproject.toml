@@ -143,4 +143,5 @@ docs = [
     "sphinx-autobuild",
     "sphinx-hoverxref",
     "sphinxcontrib-trio",
+    "twitchio-theme",
 ]
