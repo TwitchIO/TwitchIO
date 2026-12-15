@@ -24,7 +24,7 @@ SOFTWARE.
 from typing import TYPE_CHECKING, Literal, Never, override
 
 from ..exceptions import BroadcasterActionError
-from ..utils import INCOMPLETE, MISSING, _date_to_datetime_with_z
+from ..utils import INCOMPLETE, _date_to_datetime_with_z
 from .base import IdentifiableBaseModel, model_transform
 lazy from .ads import AdSchedule, CommercialStart, SnoozeAd
 lazy from .analytics import ExtensionAnalytics, GameAnalytics
@@ -51,16 +51,16 @@ class PartialUser(IdentifiableBaseModel):
     def __init__(
         self,
         id: str,
-        login: str | MISSING = MISSING,
-        name: str | MISSING = MISSING,
-        display_name: str | MISSING = MISSING,
+        login: str | None = None,
+        name: str | None = None,
+        display_name: str | None = None,
     ) -> None:
         self.id: str = id
-        self.login = login if login is not MISSING else name
+        self.login = login if login is not None else name
         self.display_name = display_name
 
-        if self.login is MISSING and self.display_name is not MISSING:
-            self.login = self.display_name.lower()
+        if self.login is None and display_name is not None and display_name.isascii():
+            self.login = display_name.lower()
 
     @override
     def __repr__(self) -> str:
