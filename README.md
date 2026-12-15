@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/TwitchIO/TwitchIO/main/docs/_static/twitchio-on-dark.svg">
-    <img alt="TwitchIO" width="360" src="https://raw.githubusercontent.com/TwitchIO/TwitchIO/main/docs/_static/twitchio-on-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/TwitchIO/TwitchIO/main/docs/_static/brand/logo-ondark.svg">
+    <img alt="TwitchIO" width="360" src="https://raw.githubusercontent.com/TwitchIO/TwitchIO/main/docs/_static/brand/logo-onlight.svg">
   </picture>
 </p>
 

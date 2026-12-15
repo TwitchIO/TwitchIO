@@ -7,10 +7,10 @@
 .. raw:: html
 
    <div class="light-only">
-     <img class="indexLogo" src="_static/twitchio-on-light.svg" alt="TwitchIO" style="width: min(100%, 420px); height: auto;">
+     <img class="indexLogo" src="_static/brand/logo-onlight.svg" alt="TwitchIO" style="width: min(100%, 420px); height: auto;">
    </div>
    <div class="dark-only">
-     <img class="indexLogo" src="_static/twitchio-on-dark.svg" alt="TwitchIO" style="width: min(100%, 420px); height: auto;">
+     <img class="indexLogo" src="_static/brand/logo-ondark.svg" alt="TwitchIO" style="width: min(100%, 420px); height: auto;">
    </div>
 
 
