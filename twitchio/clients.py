@@ -251,7 +251,7 @@ class Client:
                 yield game
 
     # CCLs
-    async def fetch_content_classification_labels(self, *, locale: str = "en-US") -> list[ContentClassificationLabel]:
+    async def fetch_content_classification_labels(self, locale: str = "en-US") -> list[ContentClassificationLabel]:
         """Fetch the Content Classification Labels (CCLs) that can be applied to a channel.
 
         Parameters
