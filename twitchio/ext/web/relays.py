@@ -72,7 +72,15 @@ class PicowsRelay:
 
     async def setup(self) -> None: ...
 
-    def _auth_connection(self) -> ...: ...
+    def _auth_connection(self, auth: str, /) -> WSListener | WSUpgradeResponseWithListener:
+        if auth == self._secret:
+            return PicowsClientListener()
+
+        resp = WSUpgradeResponse.create_error_response(
+            HTTPStatus.UNAUTHORIZED, body=b"Incorrect or invalid Authorization header."
+        )
+
+        return resp
 
     async def start(self) -> None:
         def factory(request: WSUpgradeRequest) -> WSListener | WSUpgradeResponseWithListener:
@@ -87,7 +95,7 @@ class PicowsRelay:
                 )
                 return WSUpgradeResponseWithListener(resp, None)
 
-            return PicowsClientListener()
+            return self._auth_connection(auth)
 
         server: Server = await ws_create_server(factory, host=self._host, port=self._port)
         self.server: Server = server
