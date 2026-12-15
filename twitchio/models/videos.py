@@ -124,16 +124,25 @@ class Video:
         ValueError
             The duration string was not in the expected format.
         """
+        if not self.duration:
+            raise ValueError(f"Invalid duration: {self.duration!r}.")
+
         rest = self.duration
         total = 0
 
         for unit, multiplier in (("h", 3600), ("m", 60), ("s", 1)):
-            if unit in rest:
-                value, _, rest = rest.partition(unit)
-                total += int(value) * multiplier
+            value, found, remainder = rest.partition(unit)
+            if not found:
+                continue
 
-        if rest or not self.duration:
-            raise ValueError(f"Invalid duration format: {self.duration!r}")
+            if not (value.isascii() and value.isdecimal()):
+                raise ValueError(f"Invalid duration: {self.duration!r}.")
+
+            total += int(value) * multiplier
+            rest = remainder
+
+        if rest:
+            raise ValueError(f"Invalid duration: {self.duration!r}.")
 
         return total
 
