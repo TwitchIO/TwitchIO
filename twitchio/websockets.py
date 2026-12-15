@@ -42,9 +42,11 @@ from picows import (
     ws_connect,
 )
 
+from twitchio.eventsub import Subscription
+
 from ._spec import load_spec
 from .backoff import Backoff
-from .enums import SubscriptionType, TwitchWSCloseCode
+from .enums import TwitchWSCloseCode
 from .exceptions import WebsocketConnectionError, WebsocketException
 from .spec import eventsub
 from .utils import DEFERRED, INCOMPLETE, MISSING
@@ -104,106 +106,18 @@ MESSAGE_TYPES: dict[str, type[Any]] = {
     "session_welcome": eventsub.WelcomeMessage,
     "revocation": eventsub.RevocationMessage,
 }
-EVENT_TYPES: dict[str, type[Any]] = {
-    SubscriptionType.AutomodMessageHold: eventsub.AutoModMessageHoldEvent,
-    SubscriptionType.AutomodMessageUpdate: eventsub.AutoModMessageUpdateEvent,
-    SubscriptionType.AutomodSettingsUpdate: eventsub.AutoModSettingsUpdateEvent,
-    SubscriptionType.AutomodTermsUpdate: eventsub.AutoModTermsUpdateEvent,
-    SubscriptionType.ChannelBitsUse: eventsub.ChannelBitsUseEvent,
-    SubscriptionType.ChannelUpdate: eventsub.ChannelUpdateEvent,
-    SubscriptionType.ChannelFollow: eventsub.ChannelFollowEvent,
-    SubscriptionType.ChannelAdBreakBegin: eventsub.ChannelAdBreakBeginEvent,
-    SubscriptionType.ChannelChatClear: eventsub.ChannelChatClearEvent,
-    SubscriptionType.ChannelChatClearUserMessages: eventsub.ChannelChatClearUserMessagesEvent,
-    SubscriptionType.ChannelChatMessage: eventsub.ChannelChatMessageEvent,
-    SubscriptionType.ChannelChatMessageDelete: eventsub.ChannelChatMessageDeleteEvent,
-    SubscriptionType.ChannelChatNotification: eventsub.ChannelChatNotificationEvent,
-    SubscriptionType.ChannelChatSettingsUpdate: eventsub.ChannelChatSettingsUpdateEvent,
-    SubscriptionType.ChannelChatUserMessageHold: eventsub.ChannelChatUserMessageHoldEvent,
-    SubscriptionType.ChannelChatUserMessageUpdate: eventsub.ChannelChatUserMessageUpdateEvent,
-    SubscriptionType.ChannelSharedChatBegin: eventsub.ChannelSharedChatSessionBeginEvent,
-    SubscriptionType.ChannelSharedChatUpdate: eventsub.ChannelSharedChatSessionUpdateEvent,
-    SubscriptionType.ChannelSharedChatEnd: eventsub.ChannelSharedChatSessionEndEvent,
-    SubscriptionType.ChannelSubscribe: eventsub.ChannelSubscribeEvent,
-    SubscriptionType.ChannelSubscriptionEnd: eventsub.ChannelSubscriptionEndEvent,
-    SubscriptionType.ChannelSubscriptionGift: eventsub.ChannelSubscriptionGiftEvent,
-    SubscriptionType.ChannelSubscriptionMessage: eventsub.ChannelSubscriptionMessageEvent,
-    SubscriptionType.ChannelCheer: eventsub.ChannelCheerEvent,
-    SubscriptionType.ChannelRaid: eventsub.ChannelRaidEvent,
-    SubscriptionType.ChannelBan: eventsub.ChannelBanEvent,
-    SubscriptionType.ChannelUnban: eventsub.ChannelUnbanEvent,
-    SubscriptionType.ChannelUnbanRequestCreate: eventsub.ChannelUnbanRequestCreateEvent,
-    SubscriptionType.ChannelUnbanRequestResolve: eventsub.ChannelUnbanRequestResolveEvent,
-    SubscriptionType.ChannelModerate: eventsub.ChannelModerateEvent,
-    SubscriptionType.ChannelModeratorAdd: eventsub.ChannelModeratorAddEvent,
-    SubscriptionType.ChannelModeratorRemove: eventsub.ChannelModeratorRemoveEvent,
-    SubscriptionType.ChannelGuestStarSessionBegin: eventsub.ChannelGuestStarSessionBeginEvent,
-    SubscriptionType.ChannelGuestStarSessionEnd: eventsub.ChannelGuestStarSessionEndEvent,
-    SubscriptionType.ChannelGuestStarGuestUpdate: eventsub.ChannelGuestStarGuestUpdateEvent,
-    SubscriptionType.ChannelGuestStarSettingsUpdate: eventsub.ChannelGuestStarSettingsUpdateEvent,
-    SubscriptionType.ChannelChannelPointsAutomaticRewardRedemptionAdd: eventsub.ChannelPointsAutomaticRewardRedemptionAddEvent,
-    SubscriptionType.ChannelChannelPointsCustomRewardAdd: eventsub.ChannelPointsCustomRewardAddEvent,
-    SubscriptionType.ChannelChannelPointsCustomRewardUpdate: eventsub.ChannelPointsCustomRewardUpdateEvent,
-    SubscriptionType.ChannelChannelPointsCustomRewardRemove: eventsub.ChannelPointsCustomRewardRemoveEvent,
-    SubscriptionType.ChannelChannelPointsCustomRewardRedemptionAdd: eventsub.ChannelPointsCustomRewardRedemptionAddEvent,
-    SubscriptionType.ChannelChannelPointsCustomRewardRedemptionUpdate: eventsub.ChannelPointsCustomRewardRedemptionUpdateEvent,
-    SubscriptionType.ChannelCustomPowerupRedemptionAdd: eventsub.ChannelCustomPowerUpsRedemptionAddEvent,
-    SubscriptionType.ChannelPollBegin: eventsub.ChannelPollBeginEvent,
-    SubscriptionType.ChannelPollProgress: eventsub.ChannelPollProgressEvent,
-    SubscriptionType.ChannelPollEnd: eventsub.ChannelPollEndEvent,
-    SubscriptionType.ChannelPredictionBegin: eventsub.ChannelPredictionBeginEvent,
-    SubscriptionType.ChannelPredictionProgress: eventsub.ChannelPredictionProgressEvent,
-    SubscriptionType.ChannelPredictionLock: eventsub.ChannelPredictionLockEvent,
-    SubscriptionType.ChannelPredictionEnd: eventsub.ChannelPredictionEndEvent,
-    SubscriptionType.ChannelSuspiciousUserMessage: eventsub.ChannelSuspiciousUserMessageEvent,
-    SubscriptionType.ChannelSuspiciousUserUpdate: eventsub.ChannelSuspiciousUserUpdateEvent,
-    SubscriptionType.ChannelVipAdd: eventsub.ChannelVIPAddEvent,
-    SubscriptionType.ChannelVipRemove: eventsub.ChannelVIPRemoveEvent,
-    SubscriptionType.ChannelWarningAcknowledgement: eventsub.ChannelWarningAcknowledgementEvent,
-    SubscriptionType.ChannelWarningSend: eventsub.ChannelWarningSendEvent,
-    SubscriptionType.ChannelCharityCampaignDonate: eventsub.CharityDonationEvent,
-    SubscriptionType.ChannelCharityCampaignStart: eventsub.CharityCampaignStartEvent,
-    SubscriptionType.ChannelCharityCampaignProgress: eventsub.CharityCampaignProgressEvent,
-    SubscriptionType.ChannelCharityCampaignStop: eventsub.CharityCampaignStopEvent,
-    SubscriptionType.ConduitShardDisabled: eventsub.ConduitShardDisabledEvent,
-    SubscriptionType.ExtensionBitsTransactionCreate: eventsub.ExtensionBitsTransactionCreateEvent,
-    SubscriptionType.ChannelGoalBegin: eventsub.GoalBeginEvent,
-    SubscriptionType.ChannelGoalProgress: eventsub.GoalProgressEvent,
-    SubscriptionType.ChannelGoalEnd: eventsub.GoalEndEvent,
-    SubscriptionType.ChannelHypeTrainBegin: eventsub.HypeTrainBeginEvent,
-    SubscriptionType.ChannelHypeTrainProgress: eventsub.HypeTrainProgressEvent,
-    SubscriptionType.ChannelHypeTrainEnd: eventsub.HypeTrainEndEvent,
-    SubscriptionType.ChannelShieldModeBegin: eventsub.ShieldModeBeginEvent,
-    SubscriptionType.ChannelShieldModeEnd: eventsub.ShieldModeEndEvent,
-    SubscriptionType.ChannelShoutoutCreate: eventsub.ShoutoutCreateEvent,
-    SubscriptionType.ChannelShoutoutReceive: eventsub.ShoutoutReceivedEvent,
-    SubscriptionType.StreamOnline: eventsub.StreamOnlineEvent,
-    SubscriptionType.StreamOffline: eventsub.StreamOfflineEvent,
-    SubscriptionType.UserAuthorizationGrant: eventsub.UserAuthorizationGrantEvent,
-    SubscriptionType.UserAuthorizationRevoke: eventsub.UserAuthorizationRevokeEvent,
-    SubscriptionType.UserUpdate: eventsub.UserUpdateEvent,
-    SubscriptionType.UserWhisperMessage: eventsub.WhisperReceivedEvent,
-}
-EVENT_V2_TYPES: dict[str, type[Any]] = {
-    SubscriptionType.AutomodMessageHold: eventsub.AutoModMessageHoldV2Event,
-    SubscriptionType.AutomodMessageUpdate: eventsub.AutoModMessageUpdateV2Event,
-    SubscriptionType.ChannelModerate: eventsub.ChannelModerateV2Event,
-    SubscriptionType.ChannelChannelPointsAutomaticRewardRedemptionAdd: eventsub.ChannelPointsAutomaticRewardRedemptionAddV2Event,
-}
 
 
 def _decode_message(message_type: str, message: bytes) -> Any:
+    types = Subscription.__event_registry__
     decoded = msgspec.json.decode(message, type=MESSAGE_TYPES[message_type])
 
     if message_type == "notification":
-        sub_type = decoded.metadata.subscription_type
-        event_cls = EVENT_TYPES.get(sub_type)
+        metadata = decoded.metadata
+        decoder = types.get((metadata.subscription_type, metadata.subscription_version))
 
-        if decoded.metadata.subscription_version == "2":
-            event_cls = EVENT_V2_TYPES.get(sub_type, event_cls)
-
-        if event_cls is not None:
-            decoded.payload.event = msgspec.json.decode(decoded.payload.event, type=event_cls)
+        if decoder is not None:
+            decoded.payload.event = decoder.decode(decoded.payload.event)
 
     return decoded
 

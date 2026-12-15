@@ -38,9 +38,13 @@ from typing import (
     override,
 )
 
+import msgspec
+
 from ..enums import SubscriptionType
 from ..exceptions import MissingConditionError
 from ..http import Route, Scopes
+from ..spec import eventsub
+from ..utils import DEFERRED
 from .conditions import *
 
 
@@ -136,6 +140,8 @@ __all__ = (
 
 
 class _BaseSubscription[T]:
+    _type: ClassVar[SubscriptionType]
+    _version: ClassVar[str]
     method: ClassVar[Literal["POST"]] = "POST"
     path: ClassVar[Literal["eventsub/subscriptions"]] = "eventsub/subscriptions"
     type: SubscriptionType
@@ -146,6 +152,8 @@ class _BaseSubscription[T]:
     grantor: ClassVar[GrantorKey]
     __condition_keys__: ClassVar[frozenset[str]] = frozenset()
     __condition_required__: ClassVar[frozenset[str]] = frozenset()
+    __event_registry__: ClassVar[dict[tuple[SubscriptionType, str], msgspec.json.Decoder[Any]]] = {}
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = DEFERRED
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         bases = get_original_bases(cls)
@@ -171,6 +179,8 @@ class _BaseSubscription[T]:
             cls.__condition_keys__ = frozenset(get_type_hints(_ConditionCT, include_extras=True))
 
         super().__init_subclass__(**kwargs)
+        if cls.__event_spec__ is not DEFERRED:
+            cls.__event_registry__[(cls._type, cls._version)] = cls.__event_spec__
 
     def __init__(self, *, condition: T, type: SubscriptionType, version: str) -> None:
         self._condition: T = condition
@@ -268,6 +278,7 @@ class AutomodMessageHoldSubscription(Subscription[AutomodMessageHoldCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.AutomodMessageHold
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.AutoModMessageHoldEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_manage_automod=True),)  # moderator:manage:automod
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -298,6 +309,7 @@ class AutomodMessageHoldV2Subscription(Subscription[AutomodMessageHoldCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.AutomodMessageHold
     _version: ClassVar[str] = "2"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.AutoModMessageHoldV2Event)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_manage_automod=True),)  # moderator:manage:automod
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -327,6 +339,7 @@ class AutomodMessageUpdateSubscription(Subscription[AutomodMessageUpdateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.AutomodMessageUpdate
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.AutoModMessageUpdateEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_manage_automod=True),)  # moderator:manage:automod
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -357,6 +370,9 @@ class AutomodMessageUpdateV2Subscription(Subscription[AutomodMessageUpdateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.AutomodMessageUpdate
     _version: ClassVar[str] = "2"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.AutoModMessageUpdateV2Event
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_manage_automod=True),)  # moderator:manage:automod
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -386,6 +402,9 @@ class AutomodSettingsUpdateSubscription(Subscription[AutomodSettingsUpdateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.AutomodSettingsUpdate
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.AutoModSettingsUpdateEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_read_automod_settings=True),)  # moderator:read:automod_settings
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -415,6 +434,7 @@ class AutomodTermsUpdateSubscription(Subscription[AutomodTermsUpdateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.AutomodTermsUpdate
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.AutoModTermsUpdateEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_manage_automod=True),)  # moderator:manage:automod
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -441,6 +461,7 @@ class ChannelBitsUseSubscription(Subscription[ChannelBitUseCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelBitsUse
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelBitsUseEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(bits_read=True),)  # bits:read
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -467,6 +488,7 @@ class ChannelUpdateSubscription(Subscription[ChannelUpdateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelUpdate
     _version: ClassVar[str] = "2"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelUpdateEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes required
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -496,6 +518,7 @@ class ChannelFollowSubscription(Subscription[ChannelFollowCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelFollow
     _version: ClassVar[str] = "2"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelFollowEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_read_followers=True),)  # moderator:read:followers
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -521,6 +544,7 @@ class AdBreakBeginSubscription(Subscription[ChannelAdBreakBeginCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelAdBreakBegin
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelAdBreakBeginEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_ads=True),)  # channel:read:ads
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -550,6 +574,7 @@ class ChatClearSubscription(Subscription[ChannelChatClearCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatClear
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelChatClearEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
     app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
     user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
@@ -579,6 +604,9 @@ class ChatClearUserMessagesSubscription(Subscription[ChannelChatClearUserMessage
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatClearUserMessages
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelChatClearUserMessagesEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
     app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
     user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
@@ -608,6 +636,7 @@ class ChatMessageSubscription(Subscription[ChannelChatMessageCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatMessage
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelChatMessageEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
     app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
     user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
@@ -637,6 +666,9 @@ class ChatMessageDeleteSubscription(Subscription[ChannelChatMessageDeleteCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatMessageDelete
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelChatMessageDeleteEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
     app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
     user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
@@ -667,6 +699,9 @@ class ChatNotificationSubscription(Subscription[ChannelChatNotificationCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatNotification
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelChatNotificationEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
     app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
     user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
@@ -696,6 +731,9 @@ class ChatSettingsUpdateSubscription(Subscription[ChannelChatSettingsUpdateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatSettingsUpdate
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelChatSettingsUpdateEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
     app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
     user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
@@ -725,6 +763,9 @@ class ChatUserMessageHoldSubscription(Subscription[ChannelChatUserMessageHoldCT]
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatUserMessageHold
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelChatUserMessageHoldEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
     app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
     user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
@@ -754,6 +795,9 @@ class ChatUserMessageUpdateSubscription(Subscription[ChannelChatUserMessageUpdat
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChatUserMessageUpdate
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelChatUserMessageUpdateEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(user_read_chat=True),)  # user:read:chat
     app_scopes: ClassVar[Scopes] = Scopes(user_bot=True)  # app token: user:bot from the chatting user
     user_scopes: ClassVar[Scopes] = Scopes(channel_bot=True)  # app token: channel:bot from broadcaster (or user_id is a mod)
@@ -779,6 +823,9 @@ class SharedChatSessionBeginSubscription(Subscription[ChannelSharedChatSessionBe
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSharedChatBegin
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelSharedChatSessionBeginEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes required
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -804,6 +851,9 @@ class SharedChatSessionUpdateSubscription(Subscription[ChannelSharedChatSessionU
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSharedChatUpdate
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelSharedChatSessionUpdateEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes required
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -829,6 +879,9 @@ class SharedChatSessionEndSubscription(Subscription[ChannelSharedChatSessionEndC
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSharedChatEnd
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelSharedChatSessionEndEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes required
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -854,6 +907,7 @@ class ChannelSubscribeSubscription(Subscription[ChannelSubscribeCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSubscribe
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelSubscribeEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_subscriptions=True),)  # channel:read:subscriptions
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -879,6 +933,9 @@ class ChannelSubscriptionEndSubscription(Subscription[ChannelSubscriptionEndCT])
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSubscriptionEnd
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelSubscriptionEndEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_subscriptions=True),)  # channel:read:subscriptions
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -904,6 +961,9 @@ class ChannelSubscriptionGiftSubscription(Subscription[ChannelSubscriptionGiftCT
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSubscriptionGift
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelSubscriptionGiftEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_subscriptions=True),)  # channel:read:subscriptions
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -929,6 +989,9 @@ class ChannelSubscribeMessageSubscription(Subscription[ChannelSubscriptionMessag
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSubscriptionMessage
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelSubscriptionMessageEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_subscriptions=True),)  # channel:read:subscriptions
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -954,6 +1017,7 @@ class ChannelCheerSubscription(Subscription[ChannelCheerCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelCheer
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelCheerEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(bits_read=True),)  # bits:read
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -983,6 +1047,7 @@ class ChannelRaidSubscription(Subscription[ChannelRaidCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelRaid
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelRaidEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes required
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -1008,6 +1073,7 @@ class ChannelBanSubscription(Subscription[ChannelBanCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelBan
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelBanEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_moderate=True),)  # channel:moderate
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -1033,6 +1099,7 @@ class ChannelUnbanSubscription(Subscription[ChannelUnbanCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelUnban
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelUnbanEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_moderate=True),)  # channel:moderate
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -1062,6 +1129,9 @@ class ChannelUnbanRequestSubscription(Subscription[ChannelUnbanRequestCreateCT])
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelUnbanRequestCreate
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelUnbanRequestCreateEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(moderator_read_unban_requests=True),
         Scopes(moderator_manage_unban_requests=True),
@@ -1094,6 +1164,9 @@ class ChannelUnbanRequestResolveSubscription(Subscription[ChannelUnbanRequestRes
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelUnbanRequestResolve
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelUnbanRequestResolveEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(moderator_read_unban_requests=True),
         Scopes(moderator_manage_unban_requests=True),
@@ -1135,6 +1208,7 @@ class ChannelModerateSubscription(Subscription[ChannelModerateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelModerate
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelModerateEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(
             moderator_read_blocked_terms=True,
@@ -1193,6 +1267,7 @@ class ChannelModerateV2Subscription(Subscription[ChannelModerateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelModerate
     _version: ClassVar[str] = "2"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelModerateV2Event)
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(
             moderator_read_blocked_terms=True,
@@ -1239,6 +1314,7 @@ class ChannelModeratorAddSubscription(Subscription[ChannelModeratorAddCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelModeratorAdd
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelModeratorAddEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderation_read=True),)  # moderation:read
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -1264,6 +1340,9 @@ class ChannelModeratorRemoveSubscription(Subscription[ChannelModeratorRemoveCT])
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelModeratorRemove
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelModeratorRemoveEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderation_read=True),)  # moderation:read
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -1297,6 +1376,9 @@ class GuestStarSessionBeginSubscription(Subscription[ChannelGuestStarSessionBegi
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelGuestStarSessionBegin
     _version: ClassVar[str] = "beta"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelGuestStarSessionBeginEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_guest_star=True),
         Scopes(channel_manage_guest_star=True),
@@ -1335,6 +1417,9 @@ class GuestStarSessionEndSubscription(Subscription[ChannelGuestStarSessionEndCT]
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelGuestStarSessionEnd
     _version: ClassVar[str] = "beta"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelGuestStarSessionEndEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_guest_star=True),
         Scopes(channel_manage_guest_star=True),
@@ -1373,6 +1458,9 @@ class GuestStarGuestUpdateSubscription(Subscription[ChannelGuestStarGuestUpdate]
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelGuestStarGuestUpdate
     _version: ClassVar[str] = "beta"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelGuestStarGuestUpdateEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_guest_star=True),
         Scopes(channel_manage_guest_star=True),
@@ -1411,6 +1499,9 @@ class GuestStarSettingsUpdateSubscription(Subscription[ChannelGuestStarSettingsU
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelGuestStarSettingsUpdate
     _version: ClassVar[str] = "beta"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelGuestStarSettingsUpdateEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_guest_star=True),
         Scopes(channel_manage_guest_star=True),
@@ -1441,6 +1532,9 @@ class ChannelPointsAutoRedeemSubscription(Subscription[ChannelPointsAutomaticRew
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChannelPointsAutomaticRewardRedemptionAdd
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelPointsAutomaticRewardRedemptionAddEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_redemptions=True),
         Scopes(channel_manage_redemptions=True),
@@ -1470,6 +1564,9 @@ class ChannelPointsAutoRedeemV2Subscription(Subscription[ChannelPointsAutomaticR
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChannelPointsAutomaticRewardRedemptionAdd
     _version: ClassVar[str] = "2"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelPointsAutomaticRewardRedemptionAddV2Event
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_redemptions=True),
         Scopes(channel_manage_redemptions=True),
@@ -1498,6 +1595,9 @@ class ChannelPointsRewardAddSubscription(Subscription[ChannelPointsCustomRewardA
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChannelPointsCustomRewardAdd
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelPointsCustomRewardAddEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_redemptions=True),
         Scopes(channel_manage_redemptions=True),
@@ -1528,6 +1628,9 @@ class ChannelPointsRewardUpdateSubscription(Subscription[ChannelPointsCustomRewa
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChannelPointsCustomRewardUpdate
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelPointsCustomRewardUpdateEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_redemptions=True),
         Scopes(channel_manage_redemptions=True),
@@ -1558,6 +1661,9 @@ class ChannelPointsRewardRemoveSubscription(Subscription[ChannelPointsCustomRewa
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChannelPointsCustomRewardRemove
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelPointsCustomRewardRemoveEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_redemptions=True),
         Scopes(channel_manage_redemptions=True),
@@ -1588,6 +1694,9 @@ class ChannelPointsRedeemAddSubscription(Subscription[ChannelPointsCustomRewardR
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChannelPointsCustomRewardRedemptionAdd
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelPointsCustomRewardRedemptionAddEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_redemptions=True),
         Scopes(channel_manage_redemptions=True),
@@ -1619,6 +1728,9 @@ class ChannelPointsRedeemUpdateSubscription(Subscription[ChannelPointsCustomRewa
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelChannelPointsCustomRewardRedemptionUpdate
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelPointsCustomRewardRedemptionUpdateEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_redemptions=True),
         Scopes(channel_manage_redemptions=True),
@@ -1650,6 +1762,9 @@ class CustomPowerupRedeemAddSubscription(Subscription[ChannelCustomPowerUpRedemp
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelCustomPowerupRedemptionAdd
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelCustomPowerUpsRedemptionAddEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(bits_read=True),
         Scopes(channel_manage_power_ups=True),
@@ -1678,6 +1793,7 @@ class ChannelPollBeginSubscription(Subscription[ChannelPollBeginCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelPollBegin
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelPollBeginEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_polls=True),
         Scopes(channel_manage_polls=True),
@@ -1706,6 +1822,7 @@ class ChannelPollProgressSubscription(Subscription[ChannelPollProgressCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelPollProgress
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelPollProgressEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_polls=True),
         Scopes(channel_manage_polls=True),
@@ -1734,6 +1851,7 @@ class ChannelPollEndSubscription(Subscription[ChannelPollEndCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelPollEnd
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelPollEndEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_polls=True),
         Scopes(channel_manage_polls=True),
@@ -1762,6 +1880,9 @@ class ChannelPredictionBeginSubscription(Subscription[ChannelPredictionBeginCT])
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelPredictionBegin
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelPredictionBeginEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_predictions=True),
         Scopes(channel_manage_predictions=True),
@@ -1790,6 +1911,9 @@ class ChannelPredictionProgressSubscription(Subscription[ChannelPredictionProgre
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelPredictionProgress
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelPredictionProgressEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_predictions=True),
         Scopes(channel_manage_predictions=True),
@@ -1818,6 +1942,9 @@ class ChannelPredictionLockSubscription(Subscription[ChannelPredictionLockCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelPredictionLock
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelPredictionLockEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_predictions=True),
         Scopes(channel_manage_predictions=True),
@@ -1846,6 +1973,7 @@ class ChannelPredictionEndSubscription(Subscription[ChannelPredictionEndCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelPredictionEnd
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelPredictionEndEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_predictions=True),
         Scopes(channel_manage_predictions=True),
@@ -1878,6 +2006,9 @@ class SuspiciousUserMessageSubscription(Subscription[ChannelSuspiciousUserMessag
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSuspiciousUserMessage
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelSuspiciousUserMessageEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_read_suspicious_users=True),)  # moderator:read:suspicious_users
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -1907,6 +2038,9 @@ class SuspiciousUserUpdateSubscription(Subscription[ChannelSuspiciousUserUpdateC
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelSuspiciousUserUpdate
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelSuspiciousUserUpdateEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(moderator_read_suspicious_users=True),)  # moderator:read:suspicious_users
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -1932,6 +2066,7 @@ class ChannelVIPAddSubscription(Subscription[ChannelVIPAddCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelVipAdd
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelVIPAddEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_vips=True),
         Scopes(channel_manage_vips=True),
@@ -1960,6 +2095,7 @@ class ChannelVIPRemoveSubscription(Subscription[ChannelVIPRemoveCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelVipRemove
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelVIPRemoveEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(channel_read_vips=True),
         Scopes(channel_manage_vips=True),
@@ -1992,6 +2128,9 @@ class ChannelWarningAcknowledgementSubscription(Subscription[ChannelWarningAckno
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelWarningAcknowledgement
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ChannelWarningAcknowledgementEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(moderator_read_warnings=True),
         Scopes(moderator_manage_warnings=True),
@@ -2024,6 +2163,7 @@ class ChannelWarningSendSubscription(Subscription[ChannelWarningSendCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelWarningSend
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ChannelWarningSendEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(moderator_read_warnings=True),
         Scopes(moderator_manage_warnings=True),
@@ -2052,6 +2192,7 @@ class CharityDonationSubscription(Subscription[CharityDonationCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelCharityCampaignDonate
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.CharityDonationEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_charity=True),)  # channel:read:charity
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2077,6 +2218,7 @@ class CharityCampaignStartSubscription(Subscription[CharityCampaignStartCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelCharityCampaignStart
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.CharityCampaignStartEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_charity=True),)  # channel:read:charity
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2103,6 +2245,9 @@ class CharityCampaignProgressSubscription(Subscription[CharityCampaignProgressCT
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelCharityCampaignProgress
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.CharityCampaignProgressEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_charity=True),)  # channel:read:charity
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2128,6 +2273,7 @@ class CharityCampaignStopSubscription(Subscription[CharityCampaignStopCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelCharityCampaignStop
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.CharityCampaignStopEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_charity=True),)  # channel:read:charity
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2156,6 +2302,7 @@ class ConduitShardDisabledSubscription(Subscription[ConduitShardDisabledCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ConduitShardDisabled
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ConduitShardDisabledEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes; requires an app access token
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2188,6 +2335,7 @@ class DropEntitlementGrantSubscription(Subscription[DropEntitlementGrantCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.DropEntitlementGrant
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.DropEntitlementGrantEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes; requires an app access token
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2218,6 +2366,9 @@ class ExtensionBitsTransactionCreateSubscription(Subscription[ExtensionBitsTrans
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ExtensionBitsTransactionCreate
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.ExtensionBitsTransactionCreateEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes; requires an app access token
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2243,6 +2394,7 @@ class GoalBeginSubscription(Subscription[GoalsCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelGoalBegin
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.GoalBeginEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_goals=True),)  # channel:read:goals
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2268,6 +2420,7 @@ class GoalProgressSubscription(Subscription[GoalsCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelGoalProgress
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.GoalProgressEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_goals=True),)  # channel:read:goals
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2293,6 +2446,7 @@ class GoalEndSubscription(Subscription[GoalsCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelGoalEnd
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.GoalEndEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_goals=True),)  # channel:read:goals
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2318,6 +2472,7 @@ class HypeTrainBeginSubscription(Subscription[HypeTrainBeginCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelHypeTrainBegin
     _version: ClassVar[str] = "2"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.HypeTrainBeginEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_hype_train=True),)  # channel:read:hype_train
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2343,6 +2498,7 @@ class HypeTrainProgressSubscription(Subscription[HypeTrainProgressCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelHypeTrainProgress
     _version: ClassVar[str] = "2"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.HypeTrainProgressEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_hype_train=True),)  # channel:read:hype_train
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2368,6 +2524,7 @@ class HypeTrainEndSubscription(Subscription[HypeTrainEndCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelHypeTrainEnd
     _version: ClassVar[str] = "2"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.HypeTrainEndEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(channel_read_hype_train=True),)  # channel:read:hype_train
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2397,6 +2554,7 @@ class ShieldModeBeginSubscription(Subscription[ShieldModeBeginCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelShieldModeBegin
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ShieldModeBeginEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(moderator_read_shield_mode=True),
         Scopes(moderator_manage_shield_mode=True),
@@ -2429,6 +2587,7 @@ class ShieldModeEndSubscription(Subscription[ShieldModeEndCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelShieldModeEnd
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ShieldModeEndEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(moderator_read_shield_mode=True),
         Scopes(moderator_manage_shield_mode=True),
@@ -2461,6 +2620,7 @@ class ShoutoutCreateSubscription(Subscription[ShoutoutCreateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelShoutoutCreate
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ShoutoutCreateEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(moderator_read_shoutouts=True),
         Scopes(moderator_manage_shoutouts=True),
@@ -2493,6 +2653,7 @@ class ShoutoutReceiveSubscription(Subscription[ShoutoutReceiveCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.ChannelShoutoutReceive
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.ShoutoutReceivedEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(moderator_read_shoutouts=True),
         Scopes(moderator_manage_shoutouts=True),
@@ -2521,6 +2682,7 @@ class StreamOnlineSubscription(Subscription[StreamOnlineCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.StreamOnline
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.StreamOnlineEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes required
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2546,6 +2708,7 @@ class StreamOfflineSubscription(Subscription[StreamOfflineCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.StreamOffline
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.StreamOfflineEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes required
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2572,6 +2735,9 @@ class UserAuthorizationGrantSubscription(Subscription[UserAuthorizationGrantCT])
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.UserAuthorizationGrant
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.UserAuthorizationGrantEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes; requires an app access token
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2598,6 +2764,9 @@ class UserAuthorizationRevokeSubscription(Subscription[UserAuthorizationRevokeCT
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.UserAuthorizationRevoke
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(
+        eventsub.UserAuthorizationRevokeEvent
+    )
     scopes: ClassVar[tuple[Scopes, ...]] = (Scopes(),)  # No scopes; requires an app access token
     app_scopes: ClassVar[Scopes] = Scopes()
     user_scopes: ClassVar[Scopes] = Scopes()
@@ -2624,6 +2793,7 @@ class UserUpdateSubscription(Subscription[UserUpdateCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.UserUpdate
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.UserUpdateEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(),
         Scopes(user_read_email=True),
@@ -2652,6 +2822,7 @@ class WhisperReceivedSubscription(Subscription[WhisperReceivedCT]):
 
     _type: ClassVar[SubscriptionType] = SubscriptionType.UserWhisperMessage
     _version: ClassVar[str] = "1"
+    __event_spec__: ClassVar[msgspec.json.Decoder[Any] | DEFERRED] = msgspec.json.Decoder(eventsub.WhisperReceivedEvent)
     scopes: ClassVar[tuple[Scopes, ...]] = (
         Scopes(user_read_whispers=True),
         Scopes(user_manage_whispers=True),
