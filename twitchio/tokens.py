@@ -22,12 +22,32 @@ SOFTWARE.
 """
 
 import asyncio
+import dataclasses
+import enum
 import pathlib
-from typing import Any, NotRequired, Protocol, TypedDict, override
-lazy from collections.abc import MutableMapping
+from typing import Any, Literal, NotRequired, Protocol, TypedDict, override
+lazy from collections.abc import Callable, MutableMapping
+
+lazy from twitchio.models.base import BaseModel
 
 from ._spec import dump_spec, load_spec
 lazy from .utils import INCOMPLETE
+
+
+class TokenIdentity(enum.StrEnum):
+    app = enum.auto()
+    user = enum.auto()
+    dcf = enum.auto()
+
+
+type TokenChoice = Literal[TokenIdentity.app] | str
+
+
+class TokenPolicy(enum.StrEnum):
+    PREFERS_USER = enum.auto()
+    PREFERS_APP = enum.auto()
+    BALANCE_LIMITS = enum.auto()
+    AUTO = enum.auto()
 
 
 class TokenDictT(TypedDict):
@@ -37,9 +57,20 @@ class TokenDictT(TypedDict):
     expires_in: NotRequired[int]
 
 
+@dataclasses.dataclass(slots=True, frozen=True)
+class TokenContext[T]:
+    model: BaseModel[Any]
+    method: Callable[..., Any]
+    arguments: T
+
+
 class TokenManagerProtocol(Protocol):
+    policy: TokenPolicy
     tokens: MutableMapping[str, TokenDictT]
     validate_on_start: bool
+
+    async def token_override(self) -> TokenChoice | None:
+        return
 
     async def save(self) -> None: ...
 
@@ -52,11 +83,16 @@ class TokenManagerProtocol(Protocol):
     def get(self, user: INCOMPLETE) -> INCOMPLETE: ...
 
 
-class BaseTokenManager(TokenManagerProtocol):
-    def __init__(self, *, validate_on_start: bool = True) -> None:
+class TokenManager(TokenManagerProtocol):
+    def __init__(self, *, validate_on_start: bool = True, policy: TokenPolicy = TokenPolicy.AUTO) -> None:
         self._lock: asyncio.Lock = asyncio.Lock()
         self.tokens: MutableMapping[str, TokenDictT] = {}
         self.validate_on_start = validate_on_start
+        self.policy = policy
+
+    @override
+    async def token_override(self) -> TokenChoice | None:
+        return
 
     @override
     async def save(self, *, override: bool = True) -> None:

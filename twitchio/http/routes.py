@@ -32,9 +32,9 @@ import urllib.parse
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, ClassVar, Unpack, override
 
-from ..enums import TokenIdentity
 from ..exceptions import *
 from ..models.base import IdentifiableBaseModel
+from ..tokens import TokenIdentity
 from ..utils import MISSING
 
 

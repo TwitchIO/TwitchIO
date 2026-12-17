@@ -40,7 +40,7 @@ from .models.ccls import ContentClassificationLabel
 from .models.game import Game
 from .models.teams import Team
 from .models.videos import Video
-from .tokens import BaseTokenManager
+from .tokens import TokenManager
 from .utils import DEFERRED, MISSING
 from .websockets import WebsocketManager
 
@@ -78,7 +78,7 @@ class Client:
 
         session = options.get("session", MISSING)
         connector = options.get("connector", MISSING)
-        token_manager = options.get("token_manager", BaseTokenManager()) or MISSING
+        token_manager = options.get("token_manager", TokenManager()) or MISSING
 
         message_cache = options.get("message_cache_size")
         if message_cache is not None:
