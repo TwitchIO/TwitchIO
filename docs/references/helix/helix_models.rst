@@ -51,6 +51,10 @@
 .. autoclass:: twitchio.CheermoteTier
     :members:
 
+.. attributetable:: twitchio.CreatedClip
+
+.. autoclass:: twitchio.CreatedClip
+    :members:
 
 .. attributetable:: twitchio.ExtensionTransaction
 
